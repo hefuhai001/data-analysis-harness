@@ -6,7 +6,7 @@ export const users = mysqlTable('users', {
   id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
   email: varchar('email', { length: 255 }).notNull().unique(),
   passwordHash: varchar('password_hash', { length: 255 }).notNull(),
-  balance: decimal('balance', { precision: 12, scale: 4 }).notNull().default('0'),
+  balance: decimal('balance', { precision: 12, scale: 6 }).notNull().default('0'),
   role: varchar('role', { length: 16 }).notNull().default('user'),
   disabled: boolean('disabled').notNull().default(false),
   createdAt: timestamp('created_at').notNull().defaultNow(),
