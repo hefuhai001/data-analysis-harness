@@ -1,9 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
-import { orders } from '@/lib/db/schema';
+import { orders, users } from '@/lib/db/schema';
 import { getAllSettings } from '@/lib/settings';
 import { verifyNotify } from '@/lib/epay';
-import { addBalance } from '@/lib/billing';
 
 /** epay notify 可能是 POST form/JSON 或 GET query，统一走同一处理函数 */
 async function handleNotify(req: Request): Promise<Response> {
@@ -25,8 +24,11 @@ async function handleNotify(req: Request): Promise<Response> {
   if (order.status === 'paid') return new Response('success'); // 幂等
   if (Number(params.money) !== Number(order.amount)) return new Response('fail', { status: 400 });
 
-  await db.update(orders).set({ status: 'paid', paidAt: new Date() }).where(eq(orders.id, order.id));
-  await addBalance(order.userId, order.amount);
+  // 事务内原子完成：订单置 paid + 记录 paid_at + 余额增加，避免订单已 paid 但漏加款
+  await db.transaction(async (tx) => {
+    await tx.update(orders).set({ status: 'paid', paidAt: new Date() }).where(eq(orders.id, order.id));
+    await tx.update(users).set({ balance: sql`${users.balance} + ${order.amount}` }).where(eq(users.id, order.userId));
+  });
   return new Response('success');
 }
 
