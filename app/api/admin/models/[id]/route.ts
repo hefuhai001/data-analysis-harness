@@ -9,21 +9,26 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function PATCH(req: Request, ctx: Ctx) {
   if (!(await requireAdmin())) return forbidden();
   const { id } = await ctx.params;
-  const b = await req.json();
+  const idNum = Number(id);
+  if (!Number.isInteger(idNum) || idNum <= 0) return Response.json({ error: '参数错误' }, { status: 400 });
+  const b = await req.json().catch(() => null);
+  if (!b) return Response.json({ error: '参数错误' }, { status: 400 });
   const patch: Record<string, unknown> = {};
   for (const k of ['name', 'displayName', 'baseUrl', 'apiKey', 'enabled'] as const) {
     if (b[k] !== undefined) patch[k] = b[k];
   }
   if (b.inputPrice !== undefined) patch.inputPrice = String(b.inputPrice);
   if (b.outputPrice !== undefined) patch.outputPrice = String(b.outputPrice);
-  await db.update(models).set(patch).where(eq(models.id, Number(id)));
-  if (b.isDefault) await setSetting('defaultModelId', id);
+  await db.update(models).set(patch).where(eq(models.id, idNum));
+  if (b.isDefault) await setSetting('defaultModelId', String(idNum));
   return Response.json({ ok: true });
 }
 
 export async function DELETE(_req: Request, ctx: Ctx) {
   if (!(await requireAdmin())) return forbidden();
   const { id } = await ctx.params;
-  await db.delete(models).where(eq(models.id, Number(id)));
+  const idNum = Number(id);
+  if (!Number.isInteger(idNum) || idNum <= 0) return Response.json({ error: '参数错误' }, { status: 400 });
+  await db.delete(models).where(eq(models.id, idNum));
   return Response.json({ ok: true });
 }

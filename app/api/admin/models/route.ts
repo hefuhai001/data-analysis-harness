@@ -12,7 +12,10 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!(await requireAdmin())) return forbidden();
-  const b = await req.json();
+  const b = await req.json().catch(() => null);
+  if (!b || b.name === undefined || b.baseUrl === undefined || b.apiKey === undefined) {
+    return Response.json({ error: '参数错误' }, { status: 400 });
+  }
   const [row] = await db.insert(models).values({
     name: b.name, displayName: b.displayName ?? b.name,
     baseUrl: b.baseUrl, apiKey: b.apiKey,

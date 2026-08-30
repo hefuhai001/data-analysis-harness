@@ -11,7 +11,8 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   if (!(await requireAdmin())) return forbidden();
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body) return Response.json({ error: '参数错误' }, { status: 400 });
   for (const k of EDITABLE) {
     if (body[k] !== undefined) await setSetting(k, String(body[k]));
   }
