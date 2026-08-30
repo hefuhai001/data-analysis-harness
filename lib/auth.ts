@@ -6,7 +6,13 @@ import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';
 
 const secret = new TextEncoder().encode(
-  process.env.AUTH_SECRET ?? 'dev-secret-do-not-use-in-prod',
+  process.env.AUTH_SECRET ??
+    (process.env.NODE_ENV === 'production'
+      ? undefined
+      : 'dev-secret-do-not-use-in-prod') ??
+    (() => {
+      throw new Error('AUTH_SECRET 未配置');
+    })(),
 );
 const COOKIE = 'session';
 
@@ -27,6 +33,7 @@ export async function createSession(userId: number) {
   store.set(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
     path: '/',
     maxAge: 60 * 60 * 24 * 7,
   });
