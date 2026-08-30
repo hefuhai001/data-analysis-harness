@@ -17,8 +17,8 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return unauthorized();
-  const { amount } = await req.json();
-  const money = Number(amount);
+  const body = (await req.json().catch(() => null)) as { amount?: unknown } | null;
+  const money = Number(body?.amount);
   if (!Number.isFinite(money) || money < 1 || money > 10000) {
     return Response.json({ error: '金额无效（1-10000）' }, { status: 400 });
   }
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   await db.insert(orders).values({
     userId: user.id, outTradeNo, amount: money.toFixed(2), status: 'pending',
   });
-  const origin = new URL(req.url).origin;
+  const origin = process.env.BASE_URL ?? new URL(req.url).origin;
   const url = buildPayUrl(
     { gateway: s.epayGateway, pid: s.epayPid, key: s.epayKey },
     {

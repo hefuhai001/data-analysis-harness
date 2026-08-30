@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { orders, users } from '@/lib/db/schema';
 import { getAllSettings } from '@/lib/settings';
@@ -24,9 +24,12 @@ async function handleNotify(req: Request): Promise<Response> {
   if (order.status === 'paid') return new Response('success'); // 幂等
   if (Number(params.money) !== Number(order.amount)) return new Response('fail', { status: 400 });
 
-  // 事务内原子完成：订单置 paid + 记录 paid_at + 余额增加，避免订单已 paid 但漏加款
+  // 事务内原子完成：条件更新（仅 pending → paid）+ 余额增加，双重幂等防并发回调重复加款
   await db.transaction(async (tx) => {
-    await tx.update(orders).set({ status: 'paid', paidAt: new Date() }).where(eq(orders.id, order.id));
+    const [res] = await tx.update(orders)
+      .set({ status: 'paid', paidAt: new Date() })
+      .where(and(eq(orders.id, order.id), eq(orders.status, 'pending')));
+    if (res.affectedRows === 0) return 'success'; // 已被其他回调处理，幂等
     await tx.update(users).set({ balance: sql`${users.balance} + ${order.amount}` }).where(eq(users.id, order.userId));
   });
   return new Response('success');
