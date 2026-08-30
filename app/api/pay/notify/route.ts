@@ -1,0 +1,39 @@
+import { eq } from 'drizzle-orm';
+import { db } from '@/lib/db';
+import { orders } from '@/lib/db/schema';
+import { getAllSettings } from '@/lib/settings';
+import { verifyNotify } from '@/lib/epay';
+import { addBalance } from '@/lib/billing';
+
+/** epay notify 可能是 POST form/JSON 或 GET query，统一走同一处理函数 */
+async function handleNotify(req: Request): Promise<Response> {
+  const contentType = req.headers.get('content-type') ?? '';
+  let params: Record<string, string>;
+  if (contentType.includes('application/json')) {
+    params = await req.json().catch(() => ({}));
+  } else {
+    params = Object.fromEntries(new URL(req.url).searchParams);
+    const form = await req.formData().catch(() => null);
+    if (form) for (const [k, v] of form.entries()) params[k] = String(v);
+  }
+  const s = await getAllSettings();
+  if (!verifyNotify(params, s.epayKey)) return new Response('fail', { status: 400 });
+  if (params.trade_status !== 'TRADE_SUCCESS') return new Response('success');
+
+  const [order] = await db.select().from(orders).where(eq(orders.outTradeNo, params.out_trade_no));
+  if (!order) return new Response('fail', { status: 404 });
+  if (order.status === 'paid') return new Response('success'); // 幂等
+  if (Number(params.money) !== Number(order.amount)) return new Response('fail', { status: 400 });
+
+  await db.update(orders).set({ status: 'paid', paidAt: new Date() }).where(eq(orders.id, order.id));
+  await addBalance(order.userId, order.amount);
+  return new Response('success');
+}
+
+export async function POST(req: Request) {
+  return handleNotify(req);
+}
+
+export async function GET(req: Request) {
+  return handleNotify(req);
+}
