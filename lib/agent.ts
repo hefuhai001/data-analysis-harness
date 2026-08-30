@@ -1,0 +1,34 @@
+import { eq } from 'drizzle-orm';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import type { LanguageModel } from 'ai';
+import { db } from '@/lib/db';
+import { models } from '@/lib/db/schema';
+import { getSetting } from '@/lib/settings';
+
+export type ModelRow = typeof models.$inferSelect;
+
+export function buildModel(model: ModelRow): LanguageModel {
+  const provider = createOpenAICompatible({
+    name: model.name,
+    baseURL: model.baseUrl,
+    apiKey: model.apiKey,
+  });
+  return provider.chatModel(model.name);
+}
+
+export const MAIN_SYSTEM = `你是数据分析助手。你可以：
+1. 使用 run_command 在用户的 Linux 沙箱容器（alpine，含 python3/pip/pandas/numpy/pyarrow，工作目录 /data）中执行 shell 命令完成数据分析。用户上传的数据文件在 /data 下。
+2. 使用 task 工具把独立子任务派发给子代理（搜索资料、跑分析脚本等），子代理完成后会返回结果摘要。
+环境若缺依赖可用 apk add / pip install 安装（已配置国内镜像源）。
+分析任务请优先编写 python 脚本执行并解读结果，用中文回复。`;
+
+export const SUB_SYSTEM = `你是被主代理派发的子代理，专注完成单一任务后汇报结果。可用工具：
+- run_command：在用户沙箱容器执行命令（alpine + python/pandas，工作目录 /data）
+- tavily_search：联网搜索
+不要展开无关工作，完成后用简洁中文汇报结论与关键数据。`;
+
+export async function getEnabledModel(): Promise<ModelRow | null> {
+  const rows = await db.select().from(models).where(eq(models.enabled, true));
+  const defaultId = Number(await getSetting('defaultModelId'));
+  return rows.find((m) => m.id === defaultId) ?? rows[0] ?? null;
+}
