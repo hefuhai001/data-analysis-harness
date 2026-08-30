@@ -26,10 +26,36 @@ function dataDir(userId: number): string {
   return p;
 }
 
+export interface OutputCapture {
+  write(chunk: Buffer | string): void;
+  text(): string;
+}
+
+/** 流式收集输出：只保留头尾，避免长时间运行命令时内存无界增长 */
+export function createOutputCapture(keep = 4000): OutputCapture {
+  const LIMIT = keep * 2 + 100;
+  let raw = ''; // 未超限时为完整输出；超限后停止追加，仅作为头部来源
+  let tail = ''; // 滑动窗口，始终维护最近 keep 个字符
+  let total = 0;
+  return {
+    write(chunk) {
+      const s = typeof chunk === 'string' ? chunk : chunk.toString('utf8');
+      total += s.length;
+      if (raw.length < LIMIT) raw += s;
+      tail = (tail + s).slice(-keep);
+    },
+    text() {
+      if (total <= LIMIT) return raw;
+      const omitted = total - keep * 2;
+      return `${raw.slice(0, keep)}\n...[中间省略 ${omitted} 字符]...\n${tail}`;
+    },
+  };
+}
+
 export function headTail(output: string, keep = 4000): string {
-  if (output.length <= keep * 2 + 100) return output;
-  const omitted = output.length - keep * 2;
-  return `${output.slice(0, keep)}\n...[中间省略 ${omitted} 字符]...\n${output.slice(-keep)}`;
+  const capture = createOutputCapture(keep);
+  capture.write(output);
+  return capture.text();
 }
 
 const lastUsed = new Map<number, number>();
@@ -45,24 +71,32 @@ function enqueue<T>(userId: number, fn: () => Promise<T>): Promise<T> {
 async function ensureContainer(userId: number) {
   const name = containerName(userId);
   const containers = await docker.listContainers({ all: true });
-  let c = containers.find((x) => x.Names.includes(`/${name}`));
-  if (!c) {
-    await docker.createContainer({
-      Image: IMAGE,
-      name,
-      // 镜像默认 CMD 是 ["sh"]，无 TTY 会立即退出；用 sleep 常驻以便 exec
-      Cmd: ['sleep', 'infinity'],
-      Labels: { 'simple-agent': 'sandbox' },
-      HostConfig: {
-        Memory: 2 * 1024 * 1024 * 1024,
-        NanoCpus: 1e9,
-        Binds: [`${dataDir(userId)}:/data:rw`],
-      },
-      WorkingDir: '/data',
-    });
-    c = (await docker.listContainers({ all: true })).find((x) => x.Names.includes(`/${name}`))!;
+  const found = containers.find((x) => x.Names.includes(`/${name}`));
+  let container: Docker.Container;
+  if (found) {
+    container = docker.getContainer(found.Id);
+  } else {
+    try {
+      container = await docker.createContainer({
+        Image: IMAGE,
+        name,
+        // 镜像默认 CMD 是 ["sh"]，无 TTY 会立即退出；用 sleep 常驻以便 exec
+        Cmd: ['sleep', 'infinity'],
+        Labels: { 'simple-agent': 'sandbox' },
+        HostConfig: {
+          Memory: 2 * 1024 * 1024 * 1024,
+          NanoCpus: 1e9,
+          Binds: [`${dataDir(userId)}:/data:rw`],
+        },
+        WorkingDir: '/data',
+      });
+    } catch (e) {
+      // 可能与并发创建冲突：按名再查一次
+      const retry = (await docker.listContainers({ all: true })).find((x) => x.Names.includes(`/${name}`));
+      if (!retry) throw e;
+      container = docker.getContainer(retry.Id);
+    }
   }
-  const container = docker.getContainer(c.Id);
   const info = await container.inspect();
   if (!info.State.Running) await container.start();
   return container;
@@ -80,14 +114,14 @@ export async function runCommand(userId: number, command: string, timeoutSeconds
       AttachStdout: true, AttachStderr: true, WorkingDir: '/data',
     });
     const stream = await exec.start({ hijack: true, stdin: false });
-    let output = '';
+    const capture = createOutputCapture();
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; stream.destroy(); }, timeout);
     try {
       await new Promise<void>((resolve, reject) => {
         const sink = () => new Writable({
           write(chunk: Buffer, _encoding, callback) {
-            output += chunk.toString('utf8');
+            capture.write(chunk);
             callback();
           },
         });
@@ -101,7 +135,7 @@ export async function runCommand(userId: number, command: string, timeoutSeconds
       clearTimeout(timer);
     }
     const inspect = await exec.inspect();
-    return { output: headTail(output.trimEnd()), exitCode: inspect.ExitCode ?? 0, timedOut };
+    return { output: capture.text().trimEnd(), exitCode: inspect.ExitCode ?? 0, timedOut };
   });
 }
 
@@ -110,13 +144,16 @@ export function startIdleReaper() {
   if (reaperStarted) return;
   reaperStarted = true;
   setInterval(async () => {
-    const minutes = Number(await getSetting('containerIdleStopMinutes'));
-    const cutoff = Date.now() - minutes * 60_000;
-    for (const [userId, ts] of lastUsed) {
-      if (ts < cutoff) {
-        lastUsed.delete(userId);
-        try { await docker.getContainer(containerName(userId)).stop(); } catch { /* 已停止 */ }
+    try {
+      const minutes = Number(await getSetting('containerIdleStopMinutes'));
+      const cutoff = Date.now() - minutes * 60_000;
+      for (const [userId, ts] of lastUsed) {
+        if (ts < cutoff) {
+          try { await docker.getContainer(containerName(userId)).stop(); lastUsed.delete(userId); } catch { /* 已停止或消失 */ }
+        }
       }
+    } catch (e) {
+      console.error('[sandbox-reaper]', e);
     }
   }, 60_000).unref();
 }
