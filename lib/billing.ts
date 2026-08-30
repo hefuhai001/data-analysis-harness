@@ -15,8 +15,9 @@ export function calcCost(
   return cost.toFixed(6);
 }
 
-/** 原子扣减；余额不足返回 false */
+/** 原子扣减；余额不足返回 false；零额扣减恒成功（affectedRows 无法区分"无变化"与"余额不足"） */
 export async function deductBalance(userId: number, amount: string): Promise<boolean> {
+  if (Number(amount) === 0) return true;
   const [header] = await db.update(users)
     .set({ balance: sql`${users.balance} - ${amount}` })
     .where(and(eq(users.id, userId), gte(users.balance, amount)));
@@ -34,10 +35,22 @@ export async function settleUsage(input: {
   inputTokens: number; outputTokens: number; inputPrice: string; outputPrice: string;
 }) {
   const cost = calcCost(input.inputTokens, input.outputTokens, input.inputPrice, input.outputPrice);
-  const ok = await deductBalance(input.userId, cost);
-  if (!ok) throw new InsufficientBalanceError();
-  await db.insert(usageRecords).values({
-    userId: input.userId, conversationId: input.conversationId, modelId: input.modelId,
-    inputTokens: input.inputTokens, outputTokens: input.outputTokens, cost,
+  if (Number(cost) === 0) {
+    await db.insert(usageRecords).values({
+      userId: input.userId, conversationId: input.conversationId, modelId: input.modelId,
+      inputTokens: input.inputTokens, outputTokens: input.outputTokens, cost,
+    });
+    return;
+  }
+  await db.transaction(async (tx) => {
+    const ok = await tx.update(users)
+      .set({ balance: sql`${users.balance} - ${cost}` })
+      .where(and(eq(users.id, input.userId), gte(users.balance, cost)))
+      .then(([header]) => header.affectedRows > 0);
+    if (!ok) throw new InsufficientBalanceError();
+    await tx.insert(usageRecords).values({
+      userId: input.userId, conversationId: input.conversationId, modelId: input.modelId,
+      inputTokens: input.inputTokens, outputTokens: input.outputTokens, cost,
+    });
   });
 }

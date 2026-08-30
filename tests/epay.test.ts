@@ -15,8 +15,16 @@ describe('epay', () => {
       notifyUrl: 'https://app/api/pay/notify', returnUrl: 'https://app/billing',
     });
     expect(url).toContain('https://pay.example.com/submit.php?');
-    expect(url).toContain('sign=');
     expect(url).toContain('out_trade_no=NO1');
+    const parsed = new URL(url);
+    expect(parsed.searchParams.get('sign')).toBe(signParams({
+      pid: '1001', type: 'alipay', out_trade_no: 'NO1',
+      notify_url: 'https://app/api/pay/notify', return_url: 'https://app/billing',
+      name: '充值', money: '10.00',
+    }, 'testkey'));
+  });
+  it('rejects notify without sign', () => {
+    expect(verifyNotify({}, 'testkey')).toBe(false);
   });
   it('verifies a valid notify and rejects tampered', () => {
     const params = { pid: '1001', out_trade_no: 'NO1', trade_no: 'T9', trade_status: 'TRADE_SUCCESS', money: '10.00' };

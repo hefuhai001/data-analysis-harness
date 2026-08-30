@@ -8,7 +8,11 @@ describe('calcCost', () => {
   it('handles zero tokens', () => {
     expect(calcCost(0, 0, '2', '8')).toBe('0.000000');
   });
-  it('throws InsufficientBalanceError sentinel exists', () => {
-    expect(new InsufficientBalanceError()).toBeInstanceOf(Error);
+  it('rounds sub-0.0000005 costs to zero', () => {
+    expect(calcCost(333, 0, '0.001', '0')).toBe('0.000000');
+  });
+  it('InsufficientBalanceError has the expected message', () => {
+    const e = new InsufficientBalanceError();
+    expect(e.message).toBe('余额不足，请充值');
   });
 });
