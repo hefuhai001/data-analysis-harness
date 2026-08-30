@@ -1,5 +1,6 @@
 import Docker from 'dockerode';
 import path from 'node:path';
+import { Writable } from 'node:stream';
 import { getSetting } from '@/lib/settings';
 
 export function getDocker(): Docker {
@@ -84,11 +85,13 @@ export async function runCommand(userId: number, command: string, timeoutSeconds
     const timer = setTimeout(() => { timedOut = true; stream.destroy(); }, timeout);
     try {
       await new Promise<void>((resolve, reject) => {
-        docker.modem.demuxStream(stream, {
-          write(chunk: Buffer) { output += chunk.toString('utf8'); },
-        }, {
-          write(chunk: Buffer) { output += chunk.toString('utf8'); },
+        const sink = () => new Writable({
+          write(chunk: Buffer, _encoding, callback) {
+            output += chunk.toString('utf8');
+            callback();
+          },
         });
+        docker.modem.demuxStream(stream, sink(), sink());
         stream.on('end', resolve);
         // 超时 destroy() 只触发 close 不触发 end，需同时监听，否则队列会挂死
         stream.on('close', resolve);
