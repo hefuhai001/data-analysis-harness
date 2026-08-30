@@ -1,0 +1,60 @@
+import { SignJWT, jwtVerify } from 'jose';
+import { cookies } from 'next/headers';
+import bcrypt from 'bcryptjs';
+import { eq } from 'drizzle-orm';
+import { db } from '@/lib/db';
+import { users } from '@/lib/db/schema';
+
+const secret = new TextEncoder().encode(
+  process.env.AUTH_SECRET ?? 'dev-secret-do-not-use-in-prod',
+);
+const COOKIE = 'session';
+
+export async function hashPassword(pw: string) {
+  return bcrypt.hash(pw, 10);
+}
+
+export async function verifyPassword(pw: string, hash: string) {
+  return bcrypt.compare(pw, hash);
+}
+
+export async function createSession(userId: number) {
+  const token = await new SignJWT({ uid: userId })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setExpirationTime('7d')
+    .sign(secret);
+  const store = await cookies();
+  store.set(COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 7,
+  });
+}
+
+export async function destroySession() {
+  (await cookies()).delete(COOKIE);
+}
+
+export type SessionUser = typeof users.$inferSelect;
+
+export async function getUser(): Promise<SessionUser | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret);
+    const uid = payload.uid as number;
+    const [user] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
+    return user && !user.disabled ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+export function unauthorized() {
+  return Response.json({ error: '未登录' }, { status: 401 });
+}
+
+export function forbidden() {
+  return Response.json({ error: '需要管理员权限' }, { status: 403 });
+}
