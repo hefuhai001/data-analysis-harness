@@ -1,3 +1,4 @@
+// 管理端模型接口：获取全部模型列表、新增模型（可设为默认模型）
 import { desc } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { models } from '@/lib/db/schema';

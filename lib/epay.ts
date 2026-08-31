@@ -1,3 +1,4 @@
+// 易支付模块：参数 MD5 签名、构建支付跳转链接、回调通知验签
 import { createHash } from 'node:crypto';
 
 export interface EpayConfig { gateway: string; pid: string; key: string; }

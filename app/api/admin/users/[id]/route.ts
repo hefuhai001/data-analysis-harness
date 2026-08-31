@@ -1,3 +1,4 @@
+// 管理端单个用户接口：调整用户余额（加/减）或启用/禁用账号
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';

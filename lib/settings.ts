@@ -1,3 +1,4 @@
+// 系统设置模块：键值配置的默认值定义与读写（数值自动转换、插入或更新）
 import { db } from '@/lib/db';
 import { settings } from '@/lib/db/schema';
 

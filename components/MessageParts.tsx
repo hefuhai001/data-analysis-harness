@@ -1,3 +1,4 @@
+// 消息内容渲染组件：按消息 parts 分别渲染文本片段与工具调用（含子代理任务）的折叠详情
 'use client';
 
 import type { UIMessage } from 'ai';

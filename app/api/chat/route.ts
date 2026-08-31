@@ -1,3 +1,4 @@
+// 聊天接口：核心对话流式端点，保存消息、调用 AI 模型执行工具并结算用量费用
 import { convertToModelMessages, streamText, stepCountIs, type UIMessage } from 'ai';
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';

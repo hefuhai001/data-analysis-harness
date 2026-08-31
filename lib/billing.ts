@@ -1,3 +1,4 @@
+// 计费模块：按 token 用量计算费用、原子扣减/充值余额、事务性结算用量并记录明细
 import { and, eq, gte, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { usageRecords, users } from '@/lib/db/schema';

@@ -1,3 +1,4 @@
+// 管理后台布局：校验登录与管理员身份，提供后台导航栏
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';

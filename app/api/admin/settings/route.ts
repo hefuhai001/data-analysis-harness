@@ -1,3 +1,4 @@
+// 管理端系统设置接口：读取或更新 Tavily、易支付等系统参数
 import { requireAdmin, forbidden } from '@/lib/admin';
 import { getAllSettings, setSetting } from '@/lib/settings';
 

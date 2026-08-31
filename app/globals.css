@@ -1,3 +1,4 @@
+/* 全局样式：引入 Tailwind，定义主题色变量并适配暗色模式 */
 @import "tailwindcss";
 
 :root {

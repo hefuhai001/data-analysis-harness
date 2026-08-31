@@ -1,3 +1,4 @@
+// 数据库表结构定义（Drizzle）：用户、模型、设置、会话、消息、用量记录、充值订单
 import {
   mysqlTable, bigint, varchar, text, decimal, boolean, int, timestamp, json, index,
 } from 'drizzle-orm/mysql-core';

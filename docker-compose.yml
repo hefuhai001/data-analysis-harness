@@ -1,3 +1,4 @@
+# Docker Compose 编排文件：定义 MySQL、DinD（沙箱 Docker 守护进程）与应用等服务。
 name: simple-agent
 
 services:

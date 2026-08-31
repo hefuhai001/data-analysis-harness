@@ -1,3 +1,4 @@
+// Vitest 单元测试配置文件：设置测试环境与路径别名。
 import { defineConfig } from 'vitest/config';
 import path from 'node:path';
 import { config } from 'dotenv';

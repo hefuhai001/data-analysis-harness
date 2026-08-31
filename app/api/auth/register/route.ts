@@ -1,3 +1,4 @@
+// 注册接口：校验邮箱与密码格式，创建新用户并自动登录
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';

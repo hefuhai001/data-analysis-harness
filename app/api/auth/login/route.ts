@@ -1,3 +1,4 @@
+// 登录接口：校验邮箱密码（带限流防爆破），成功后创建会话 Cookie
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';

@@ -1,3 +1,4 @@
+// AI 工具集定义：沙箱命令执行、Tavily 联网搜索，以及主代理派发子代理的 task 工具（含用量结算）
 import { generateText, stepCountIs, tool } from 'ai';
 import { z } from 'zod';
 import { runCommand } from '@/lib/sandbox';

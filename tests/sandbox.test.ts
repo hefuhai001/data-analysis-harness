@@ -1,3 +1,4 @@
+// 沙箱输出截断单元测试：验证长输出保留头尾、中间省略且内存有界的截断逻辑
 import { describe, it, expect } from 'vitest';
 import { headTail, createOutputCapture } from '@/lib/sandbox';
 

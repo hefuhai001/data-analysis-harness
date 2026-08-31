@@ -1,3 +1,4 @@
+// AI 代理核心：构建 OpenAI 兼容模型实例、定义主/子代理系统提示词、获取当前启用的模型
 import { eq } from 'drizzle-orm';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';

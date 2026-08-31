@@ -1,3 +1,4 @@
+// 文件上传接口：接收用户上传的文件，按系统设置限制大小后保存到用户数据目录
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getUser, unauthorized } from '@/lib/auth';

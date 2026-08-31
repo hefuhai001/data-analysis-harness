@@ -1,3 +1,4 @@
+// 聊天主页：未登录跳转到登录页，已登录则加载当前启用模型并渲染聊天客户端
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';
 import { getEnabledModel } from '@/lib/agent';

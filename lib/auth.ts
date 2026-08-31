@@ -1,3 +1,4 @@
+// 用户认证模块：密码哈希（bcrypt）与 JWT 会话（Cookie 签发/校验/注销、获取当前用户）
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';

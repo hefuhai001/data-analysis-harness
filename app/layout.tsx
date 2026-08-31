@@ -1,3 +1,4 @@
+// 根布局：加载全局字体与样式，设置站点元数据并包裹所有页面
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";

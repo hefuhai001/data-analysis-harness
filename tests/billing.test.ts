@@ -1,3 +1,4 @@
+// 计费模块单元测试：验证 token 费用计算与余额不足错误信息
 import { describe, it, expect } from 'vitest';
 import { calcCost, InsufficientBalanceError } from '@/lib/billing';
 

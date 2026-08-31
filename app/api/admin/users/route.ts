@@ -1,3 +1,4 @@
+// 管理端用户接口：获取全部用户列表（含余额、角色、禁用状态）
 import { desc } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';

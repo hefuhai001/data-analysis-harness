@@ -1,3 +1,4 @@
+// 易支付模块单元测试：验证参数签名规则、支付链接构建与回调验签（含篡改拒绝）
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { signParams, buildPayUrl, verifyNotify } from '@/lib/epay';

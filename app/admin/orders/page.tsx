@@ -1,3 +1,4 @@
+// 订单管理页：服务端直查最近 200 条充值订单并分页展示
 import { desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { orders, users } from '@/lib/db/schema';

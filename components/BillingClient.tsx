@@ -1,3 +1,4 @@
+// 计费页面客户端组件：展示余额、用量与订单列表，并提供充值入口（创建订单后跳转支付）
 'use client';
 
 import { useEffect, useState } from 'react';

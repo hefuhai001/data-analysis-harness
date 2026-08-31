@@ -1,3 +1,4 @@
+// 用量接口：返回当前用户余额及最近 100 条用量计费记录
 import { desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { usageRecords } from '@/lib/db/schema';

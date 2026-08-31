@@ -1,3 +1,4 @@
+// 单个会话接口：获取指定会话及其消息，或删除该会话
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { conversations, messages } from '@/lib/db/schema';

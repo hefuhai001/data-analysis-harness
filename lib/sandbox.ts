@@ -1,3 +1,4 @@
+// Docker 沙箱模块：为每个用户管理常驻容器，执行 shell 命令（含超时与输出截断），并定时回收空闲容器
 import Docker from 'dockerode';
 import path from 'node:path';
 import { Writable } from 'node:stream';

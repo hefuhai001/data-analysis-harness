@@ -1,3 +1,4 @@
+// 支付状态查询接口：按商户订单号查询当前用户订单的支付状态
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { orders } from '@/lib/db/schema';

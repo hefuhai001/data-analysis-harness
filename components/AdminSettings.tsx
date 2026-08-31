@@ -1,3 +1,4 @@
+// 管理后台-全局设置组件：编辑并保存 Tavily、易支付、容器与各类限额等平台级配置
 'use client';
 
 import { useEffect, useState } from 'react';

@@ -1,3 +1,4 @@
+// 支付回调接口：处理易支付异步通知，验签后为订单充值入账（幂等）
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { orders, users } from '@/lib/db/schema';

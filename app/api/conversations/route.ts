@@ -1,3 +1,4 @@
+// 会话接口：获取当前用户的会话列表、创建新会话
 import { desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { conversations } from '@/lib/db/schema';

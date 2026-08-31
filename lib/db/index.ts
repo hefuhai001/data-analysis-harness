@@ -1,3 +1,4 @@
+// 数据库连接模块：从 DATABASE_URL 创建 MySQL 连接池（全局单例），并导出 Drizzle ORM 实例
 import { drizzle } from 'drizzle-orm/mysql2';
 import mysql from 'mysql2/promise';
 import * as schema from './schema';

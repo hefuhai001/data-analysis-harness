@@ -1,3 +1,4 @@
+// 登录/注册表单组件：根据 mode 调用对应认证接口，成功后跳转首页
 'use client';
 
 import { useState } from 'react';

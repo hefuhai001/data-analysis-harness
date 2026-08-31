@@ -1,3 +1,4 @@
+// Drizzle Kit 配置文件：指定数据库 schema 位置、迁移输出目录及 MySQL 连接方式。
 import { defineConfig } from 'drizzle-kit';
 import { config } from 'dotenv';
 

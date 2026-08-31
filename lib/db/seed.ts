@@ -1,3 +1,4 @@
+// 数据库初始化种子：首次启动时根据环境变量创建初始管理员账号
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';
 import { hashPassword } from '@/lib/auth';

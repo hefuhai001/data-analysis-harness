@@ -1,3 +1,4 @@
+// 聊天主界面客户端组件：管理会话列表与历史消息，基于 useChat 完成对话发送、流式渲染与文件上传
 'use client';
 
 import { useChat } from '@ai-sdk/react';

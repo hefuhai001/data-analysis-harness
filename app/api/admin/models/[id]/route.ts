@@ -1,3 +1,4 @@
+// 管理端单个模型接口：修改指定模型配置或删除模型
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { models } from '@/lib/db/schema';
