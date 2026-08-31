@@ -19,6 +19,8 @@ export default function ChatClient(props: {
   const [convs, setConvs] = useState<Conv[]>([]);
   const [convId, setConvId] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploaded, setUploaded] = useState<string[]>([]);
+  const pendingUploads = useRef<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -80,7 +82,23 @@ export default function ChatClient(props: {
     const res = await fetch('/api/upload', { method: 'POST', body: fd });
     const data = await res.json();
     setUploading(false);
-    if (res.ok) sendMessage({ text: `我上传了数据文件 /data/${data.filename}，请基于它开始分析。` });
+    // 上传后不立即发消息：记录待提及的文件，下次发送需求时自动附带，让 Agent 主动读取
+    if (res.ok) {
+      pendingUploads.current.push(data.filename);
+      setUploaded((f) => [...f, data.filename]);
+    }
+  }
+
+  /** 发送消息：若存在刚上传、尚未提及的文件，自动在消息末尾附上数据说明 */
+  function sendWithUploads(text: string) {
+    let final = text;
+    if (pendingUploads.current.length > 0) {
+      const files = pendingUploads.current.map((f) => `/data/${f}`).join('、');
+      final = `${text}\n\n[系统提示：本次会话新上传了数据文件：${files}，如与需求相关请先自动读取分析]`;
+      pendingUploads.current = [];
+      setUploaded([]);
+    }
+    sendMessage({ text: final });
   }
 
   return (
@@ -151,14 +169,23 @@ export default function ChatClient(props: {
           </div>
         </div>
         <div className="border-t border-border p-4">
-          <form className="mx-auto flex max-w-3xl gap-2"
+          <form className="mx-auto flex max-w-3xl flex-col gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               const input = (e.currentTarget.elements.namedItem('text') as HTMLInputElement);
               if (!input.value.trim() || !convId) { if (!convId) alert('请先新建对话'); return; }
-              sendMessage({ text: input.value });
+              sendWithUploads(input.value);
               input.value = '';
             }}>
+            {uploaded.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span>已上传（发送下一条消息时自动告知 Agent）：</span>
+                {uploaded.map((f) => (
+                  <span key={f} className="rounded-md border border-border bg-card px-2 py-0.5 font-mono">{f}</span>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-2">
             <input name="text"
               className="flex-1 rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               placeholder={convId ? '输入分析需求…' : '先点击「新对话」'} autoFocus />
@@ -169,6 +196,7 @@ export default function ChatClient(props: {
             {status === 'streaming'
               ? <button type="button" onClick={stop} className="rounded-md bg-danger px-4 text-sm text-white transition-colors duration-150 hover:bg-danger/90">停止</button>
               : <button className="rounded-md bg-accent px-4 text-sm text-white transition-colors duration-150 hover:bg-accent-hover">发送</button>}
+            </div>
           </form>
         </div>
       </main>
