@@ -2,6 +2,7 @@
 'use client';
 
 import type { UIMessage } from 'ai';
+import Markdown from './Markdown';
 
 function isToolPart(part: { type: string }): part is { type: string } & Record<string, unknown> {
   return part.type.startsWith('tool-');
@@ -11,7 +12,7 @@ export default function MessageParts({ parts }: { parts: UIMessage['parts'] }) {
   return (
     <div className="flex flex-col gap-2">
       {parts.map((part, i) => {
-        if (part.type === 'text') return <p key={i} className="whitespace-pre-wrap text-sm leading-relaxed">{part.text}</p>;
+        if (part.type === 'text') return <Markdown key={i}>{part.text}</Markdown>;
         if (part.type === 'step-start') return null;
         if (isToolPart(part)) {
           const name = part.type.slice(5);
