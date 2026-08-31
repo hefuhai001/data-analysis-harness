@@ -34,3 +34,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Simple Agent 运行说明
+
+1. 复制 `.env.example` 为 `.env.local`，填入 MySQL 密码与 AUTH_SECRET
+2. `CREATE DATABASE simple_agent DEFAULT CHARACTER SET utf8mb4;`
+3. `pnpm drizzle-kit push` 建表
+4. `bash docker/build.sh` 构建沙箱镜像（需 Docker 运行中）
+5. `pnpm dev` 启动；首次启动自动用 ADMIN_EMAIL/ADMIN_PASSWORD 创建管理员
+6. 管理员登录 → 后台添加模型（OpenAI 兼容 baseURL + key + 单价）并设为默认
+7. 用户注册 → 充值（需在设置中配置易支付）→ 聊天
+
