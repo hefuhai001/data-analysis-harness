@@ -1,4 +1,4 @@
-// 管理后台-全局设置组件：编辑并保存 Tavily、易支付、容器与各类限额等平台级配置
+// 管理后台-全局设置组件：编辑并保存 Tavily、易支付、容器与各类限额等平台级配置（Vercel 风格设置卡片）
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -13,6 +13,8 @@ const FIELDS: { key: string; label: string }[] = [
   { key: 'uploadLimitMb', label: '上传大小限制（MB）' },
   { key: 'maxSubagentsPerMessage', label: '每条消息子代理上限' },
 ];
+
+const inputCls = 'w-full rounded-md border border-border bg-input-bg px-3 py-2 text-sm placeholder:text-muted transition-colors duration-150 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 
 export default function AdminSettings() {
   const [values, setValues] = useState<Record<string, string>>({});
@@ -29,18 +31,27 @@ export default function AdminSettings() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold">全局设置</h1>
-      <div className="mt-4 flex max-w-md flex-col gap-3 text-sm">
-        {FIELDS.map((f) => (
-          <label key={f.key} className="flex flex-col gap-1">
-            <span className="text-zinc-500">{f.label}</span>
-            <input className="rounded border px-2 py-1.5" value={values[f.key] ?? ''}
-              onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
-          </label>
-        ))}
-        <button onClick={save} className="rounded bg-black px-4 py-2 text-white dark:bg-white dark:text-black">
-          {saved ? '已保存 ✓' : '保存'}
-        </button>
+      <h1 className="text-2xl font-semibold tracking-tight">全局设置</h1>
+      <p className="mt-1 text-sm text-muted">平台级配置：Tavily、易支付、容器与各类限额</p>
+
+      <div className="mt-6 max-w-2xl rounded-lg border border-border bg-card">
+        <div className="border-b border-border px-6 py-4 font-medium">系统参数</div>
+        <div className="p-6">
+          <div className="flex flex-col gap-4 text-sm">
+            {FIELDS.map((f) => (
+              <label key={f.key} className="flex flex-col gap-1.5">
+                <span className="text-muted">{f.label}</span>
+                <input className={inputCls} value={values[f.key] ?? ''}
+                  onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
+              </label>
+            ))}
+          </div>
+          <div className="mt-6 border-t border-border pt-4">
+            <button onClick={save} className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity duration-150 hover:opacity-90">
+              {saved ? '已保存 ✓' : '保存'}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

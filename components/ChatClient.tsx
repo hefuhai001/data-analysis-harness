@@ -1,4 +1,4 @@
-// 聊天主界面客户端组件：管理会话列表与历史消息，基于 useChat 完成对话发送、流式渲染与文件上传
+// 聊天主界面客户端组件（Vercel Playground 风格）：管理会话列表与历史消息，基于 useChat 完成对话发送、流式渲染与文件上传
 'use client';
 
 import { useChat } from '@ai-sdk/react';
@@ -78,51 +78,69 @@ export default function ChatClient(props: {
   }
 
   return (
-    <div className="flex h-screen">
-      <aside className="flex w-60 flex-col border-r p-3 gap-2 dark:border-zinc-800">
+    <div className="flex h-screen bg-background text-foreground">
+      <aside className="flex w-64 flex-col gap-3 border-r border-border p-3">
         <button onClick={newConversation}
-          className="rounded bg-black py-2 text-sm text-white dark:bg-white dark:text-black">＋ 新对话</button>
-        <div className="flex-1 overflow-y-auto">
+          className="rounded-md bg-accent py-2 text-sm text-white transition-colors duration-150 hover:bg-accent-hover">＋ 新对话</button>
+        <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
           {convs.map((c) => (
             <div key={c.id}
-              className={`group flex items-center justify-between rounded px-2 py-1.5 text-sm cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-900 ${c.id === convId ? 'bg-zinc-100 dark:bg-zinc-900' : ''}`}
+              className={`group flex cursor-pointer items-center justify-between rounded-md px-3 py-2 text-sm transition-colors duration-150 hover:bg-card-hover ${c.id === convId ? 'bg-card-hover font-medium' : ''}`}
               onClick={() => openConv(c.id)}>
               <span className="truncate">{c.title}</span>
-              <button className="hidden text-xs text-red-500 group-hover:block"
+              <button className="hidden text-xs text-muted transition-colors duration-150 hover:text-danger group-hover:block"
                 onClick={(e) => { e.stopPropagation(); deleteConv(c.id); }}>删</button>
             </div>
           ))}
         </div>
-        <div className="border-t pt-2 text-xs text-zinc-500 dark:border-zinc-800">
+        <div className="border-t border-border pt-3 text-xs text-muted">
           <p className="truncate">{props.email}</p>
           <p>余额 ¥{props.balance}</p>
           <p>模型：{props.modelName ?? '未配置'}</p>
-          <div className="mt-1 flex gap-2">
-            <Link href="/billing" className="hover:underline">账单</Link>
-            {props.role === 'admin' && <Link href="/admin" className="hover:underline">后台</Link>}
+          <div className="mt-2 flex gap-3">
+            <Link href="/billing" className="transition-colors duration-150 hover:text-foreground">账单</Link>
+            {props.role === 'admin' && <Link href="/admin" className="transition-colors duration-150 hover:text-foreground">后台</Link>}
             <button onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }}
-              className="hover:underline">退出</button>
+              className="transition-colors duration-150 hover:text-foreground">退出</button>
           </div>
         </div>
       </aside>
 
       <main className="flex flex-1 flex-col">
-        <div className="flex-1 overflow-y-auto p-6">
-          {messages.length === 0 && (
-            <p className="mt-24 text-center text-zinc-400">上传数据文件或直接输入分析需求</p>
-          )}
-          {messages.map((m) => (
-            <div key={m.id} className={`mb-4 ${m.role === 'user' ? 'text-right' : ''}`}>
-              <div className={`inline-block max-w-[85%] rounded-2xl px-4 py-2 text-left text-sm ${m.role === 'user' ? 'bg-black text-white dark:bg-white dark:text-black' : 'bg-zinc-100 dark:bg-zinc-900'}`}>
-                <MessageParts parts={m.parts} />
+        <div className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-3xl px-6 py-8">
+            {messages.length === 0 && (
+              <p className="mt-24 text-center text-sm text-muted">上传数据文件或直接输入分析需求</p>
+            )}
+            {messages.map((m) => (
+              <div key={m.id} className="mb-6">
+                {m.role === 'user' ? (
+                  <div className="flex justify-end">
+                    <div className="max-w-[85%] rounded-lg bg-foreground px-4 py-2 text-left text-sm text-background">
+                      <MessageParts parts={m.parts} />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="mb-1 text-xs uppercase tracking-wide text-muted">{m.role}</div>
+                    <MessageParts parts={m.parts} />
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
-          {error && <p className="text-center text-sm text-red-500">{error.message}</p>}
-          <div ref={bottomRef} />
+            ))}
+            {status === 'streaming' && (
+              <div className="flex items-center gap-1 py-1" aria-hidden="true">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted"></span>
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted [animation-delay:150ms]"></span>
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted [animation-delay:300ms]"></span>
+              </div>
+            )}
+            {error && <p className="text-center text-sm text-danger">{error.message}</p>}
+            <div ref={bottomRef} />
+          </div>
         </div>
-        <div className="border-t p-4 dark:border-zinc-800">
-          <form className="flex gap-2"
+        <div className="border-t border-border p-4">
+          <form className="mx-auto flex max-w-3xl gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               const input = (e.currentTarget.elements.namedItem('text') as HTMLInputElement);
@@ -130,15 +148,16 @@ export default function ChatClient(props: {
               sendMessage({ text: input.value });
               input.value = '';
             }}>
-            <input name="text" className="flex-1 rounded border px-3 py-2 dark:border-zinc-700"
+            <input name="text"
+              className="flex-1 rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               placeholder={convId ? '输入分析需求…' : '先点击「新对话」'} autoFocus />
             <input ref={fileRef} type="file" hidden
               onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
             <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()}
-              className="rounded border px-3 dark:border-zinc-700">{uploading ? '…' : '上传'}</button>
+              className="rounded-md border border-border px-3 text-sm text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground">{uploading ? '…' : '上传'}</button>
             {status === 'streaming'
-              ? <button type="button" onClick={stop} className="rounded bg-red-500 px-4 text-white">停止</button>
-              : <button className="rounded bg-black px-4 text-white dark:bg-white dark:text-black">发送</button>}
+              ? <button type="button" onClick={stop} className="rounded-md bg-danger px-4 text-sm text-white transition-colors duration-150 hover:bg-danger/90">停止</button>
+              : <button className="rounded-md bg-accent px-4 text-sm text-white transition-colors duration-150 hover:bg-accent-hover">发送</button>}
           </form>
         </div>
       </main>

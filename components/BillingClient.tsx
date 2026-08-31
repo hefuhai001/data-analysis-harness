@@ -1,4 +1,5 @@
-// 计费页面客户端组件：展示余额、用量与订单列表，并提供充值入口（创建订单后跳转支付）
+// 计费页面客户端组件：展示余额、充值档位、订单与用量明细，并提供充值入口（创建订单后跳转支付）
+// 样式为 Vercel 风格（黑白灰 + 蓝色强调色），业务逻辑、state 与 fetch 调用保持不变
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -14,6 +15,8 @@ export default function BillingClient() {
   const [usage, setUsage] = useState<Usage[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [msg, setMsg] = useState('');
+  // 纯 UI 选中态：仅控制充值档位高亮，不改变原有充值流程
+  const [selected, setSelected] = useState<number | null>(null);
 
   async function load() {
     const [u, o] = await Promise.all([
@@ -38,42 +41,122 @@ export default function BillingClient() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-6">
-      <Link href="/" className="text-sm text-zinc-500">← 返回聊天</Link>
-      <h1 className="mt-4 text-xl font-semibold">余额：¥{balance}</h1>
-      {msg && <p className="text-sm text-red-500">{msg}</p>}
-      <div className="mt-4 flex gap-2">
-        {AMOUNTS.map((a) => (
-          <button key={a} onClick={() => recharge(a)}
-            className="rounded border px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900">充 ¥{a}</button>
-        ))}
+    <div className="mx-auto max-w-6xl px-6 py-10">
+      <Link href="/" className="text-sm text-muted transition-colors duration-150 hover:text-foreground">← 返回聊天</Link>
+
+      {/* 页头：大标题 + 右侧主操作 */}
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">账单与用量</h1>
+          <p className="mt-1 text-sm text-muted">管理账户余额、充值订单与 Token 用量</p>
+        </div>
+        <button
+          onClick={() => { if (selected !== null) recharge(selected); }}
+          disabled={selected === null}
+          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          立即充值
+        </button>
       </div>
 
-      <h2 className="mt-8 font-medium">订单</h2>
-      <table className="mt-2 w-full text-sm">
-        <thead className="text-left text-zinc-500"><tr><th>单号</th><th>金额</th><th>状态</th><th>时间</th></tr></thead>
-        <tbody>{orders.map((o) => (
-          <tr key={o.id} className="border-t dark:border-zinc-800">
-            <td className="py-1 font-mono text-xs">{o.outTradeNo}</td>
-            <td>¥{o.amount}</td>
-            <td>{o.status === 'paid' ? '✅ 已支付' : '⏳ 待支付'}</td>
-            <td>{new Date(o.createdAt).toLocaleString()}</td>
-          </tr>
-        ))}</tbody>
-      </table>
+      {/* 余额卡片 + 充值档位 */}
+      <section className="mt-8 rounded-lg border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-6">
+          <div>
+            <p className="text-sm text-muted">当前余额</p>
+            <p className="mt-1 font-mono text-3xl font-semibold tracking-tight text-success">¥{balance}</p>
+          </div>
+          {msg && <p className="text-sm text-danger">{msg}</p>}
+        </div>
+        <div className="border-t border-border p-6">
+          <p className="text-sm font-medium">选择充值金额</p>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+            {AMOUNTS.map((a) => (
+              <button key={a} onClick={() => setSelected(a)}
+                className={`rounded-md border px-4 py-3 text-center transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-accent/40 ${
+                  selected === a
+                    ? 'border-accent ring-1 ring-accent'
+                    : 'border-border hover:bg-card-hover'
+                }`}
+              >
+                <span className="block font-mono text-base font-semibold">¥{a}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      <h2 className="mt-8 font-medium">用量明细（最近 100 条）</h2>
-      <table className="mt-2 w-full text-sm">
-        <thead className="text-left text-zinc-500"><tr><th>时间</th><th>输入</th><th>输出</th><th>费用</th></tr></thead>
-        <tbody>{usage.map((u) => (
-          <tr key={u.id} className="border-t dark:border-zinc-800">
-            <td className="py-1">{new Date(u.createdAt).toLocaleString()}</td>
-            <td>{u.inputTokens}</td>
-            <td>{u.outputTokens}</td>
-            <td>¥{Number(u.cost).toFixed(4)}</td>
-          </tr>
-        ))}</tbody>
-      </table>
+      {/* 订单 */}
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold tracking-tight">订单</h2>
+        <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="px-4 py-3 text-left font-normal text-muted">单号</th>
+                <th className="px-4 py-3 text-left font-normal text-muted">金额</th>
+                <th className="px-4 py-3 text-left font-normal text-muted">状态</th>
+                <th className="px-4 py-3 text-left font-normal text-muted">时间</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.id} className="border-b border-border transition-colors duration-150 last:border-b-0 hover:bg-card-hover">
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{o.outTradeNo}</td>
+                  <td className="px-4 py-3 font-mono">¥{o.amount}</td>
+                  <td className="px-4 py-3">
+                    {o.status === 'paid' ? (
+                      <span className="inline-flex items-center gap-1.5 text-success">
+                        <span className="h-1.5 w-1.5 rounded-full bg-success" />已支付
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-warning">
+                        <span className="h-1.5 w-1.5 rounded-full bg-warning" />待支付
+                      </span>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-muted">{new Date(o.createdAt).toLocaleString()}</td>
+                </tr>
+              ))}
+              {orders.length === 0 && (
+                <tr><td colSpan={4} className="px-4 py-8 text-center text-muted">暂无订单</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 用量明细 */}
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold tracking-tight">
+          用量明细<span className="ml-2 text-sm font-normal text-muted">最近 100 条</span>
+        </h2>
+        <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="px-4 py-3 text-left font-normal text-muted">时间</th>
+                <th className="px-4 py-3 text-left font-normal text-muted">输入</th>
+                <th className="px-4 py-3 text-left font-normal text-muted">输出</th>
+                <th className="px-4 py-3 text-left font-normal text-muted">费用</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usage.map((u) => (
+                <tr key={u.id} className="border-b border-border transition-colors duration-150 last:border-b-0 hover:bg-card-hover">
+                  <td className="whitespace-nowrap px-4 py-3 text-muted">{new Date(u.createdAt).toLocaleString()}</td>
+                  <td className="px-4 py-3 font-mono">{u.inputTokens}</td>
+                  <td className="px-4 py-3 font-mono">{u.outputTokens}</td>
+                  <td className="px-4 py-3 font-mono">¥{Number(u.cost).toFixed(4)}</td>
+                </tr>
+              ))}
+              {usage.length === 0 && (
+                <tr><td colSpan={4} className="px-4 py-8 text-center text-muted">暂无用量记录</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

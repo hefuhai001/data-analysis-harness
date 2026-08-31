@@ -1,4 +1,4 @@
-// 登录/注册表单组件：根据 mode 调用对应认证接口，成功后跳转首页
+// 登录/注册表单卡片组件：根据 mode 调用对应认证接口，成功后跳转首页（居中容器与页面标题由 login/register 页提供）
 'use client';
 
 import { useState } from 'react';
@@ -28,20 +28,23 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto mt-32 flex w-80 flex-col gap-4">
-      <h1 className="text-center text-xl font-semibold">
-        {mode === 'login' ? '登录' : '注册'}
-      </h1>
-      <input className="rounded border px-3 py-2" placeholder="邮箱" type="email"
+    <form onSubmit={submit}
+      className="flex w-full max-w-sm flex-col gap-4 rounded-lg border border-border bg-card p-8 shadow-sm">
+      <input
+        className="rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+        placeholder="邮箱" type="email"
         value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input className="rounded border px-3 py-2" placeholder="密码" type="password"
+      <input
+        className="rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+        placeholder="密码" type="password"
         value={password} onChange={(e) => setPassword(e.target.value)} required />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <button disabled={loading}
-        className="rounded bg-black py-2 text-white disabled:opacity-50 dark:bg-white dark:text-black">
+        className="rounded-md bg-foreground py-2 text-sm font-medium text-background transition-colors duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
         {loading ? '请稍候…' : mode === 'login' ? '登录' : '注册'}
       </button>
-      <Link className="text-center text-sm text-zinc-500" href={mode === 'login' ? '/register' : '/login'}>
+      <Link className="text-center text-sm text-accent hover:underline"
+        href={mode === 'login' ? '/register' : '/login'}>
         {mode === 'login' ? '没有账号？注册' : '已有账号？登录'}
       </Link>
     </form>

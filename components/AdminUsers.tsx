@@ -1,9 +1,11 @@
-// 管理后台-用户管理组件：查看用户列表，调整余额并禁用/启用用户
+// 管理后台-用户管理组件：查看用户列表，调整余额并禁用/启用用户（Vercel 风格卡片 + 表格）
 'use client';
 
 import { useEffect, useState } from 'react';
 
 interface U { id: number; email: string; balance: string; role: string; disabled: boolean; }
+
+const actionCls = 'rounded-md border px-2 py-1 text-xs transition-colors duration-150';
 
 export default function AdminUsers() {
   const [list, setList] = useState<U[]>([]);
@@ -21,25 +23,44 @@ export default function AdminUsers() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold">用户管理</h1>
-      <table className="mt-4 w-full text-sm">
-        <thead className="text-left text-zinc-500"><tr><th>邮箱</th><th>余额</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
-        <tbody>{list.map((u) => (
-          <tr key={u.id} className="border-t dark:border-zinc-800">
-            <td className="py-2">{u.email}</td>
-            <td>¥{u.balance}</td>
-            <td>{u.role}</td>
-            <td>{u.disabled ? '已禁用' : '正常'}</td>
-            <td className="space-x-2">
-              <button className="text-green-600" onClick={() => patch(u.id, { addBalance: '10' })}>+10元</button>
-              <button className="text-orange-500" onClick={() => patch(u.id, { subtractBalance: '10' })}>-10元</button>
-              {u.disabled
-                ? <button className="text-blue-500" onClick={() => patch(u.id, { disabled: false })}>启用</button>
-                : <button className="text-red-500" onClick={() => patch(u.id, { disabled: true })}>禁用</button>}
-            </td>
-          </tr>
-        ))}</tbody>
-      </table>
+      <h1 className="text-2xl font-semibold tracking-tight">用户管理</h1>
+      <p className="mt-1 text-sm text-muted">查看用户、调整余额并管理账号状态</p>
+
+      <div className="mt-6 overflow-x-auto rounded-lg border border-border bg-card">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-muted">
+              <th className="px-4 py-3 font-medium">邮箱</th>
+              <th className="px-4 py-3 font-medium">余额</th>
+              <th className="px-4 py-3 font-medium">角色</th>
+              <th className="px-4 py-3 font-medium">状态</th>
+              <th className="px-4 py-3 font-medium">操作</th>
+            </tr>
+          </thead>
+          <tbody>{list.map((u) => (
+            <tr key={u.id} className="border-b border-border transition-colors duration-150 last:border-b-0 hover:bg-card-hover">
+              <td className="px-4 py-3">{u.email}</td>
+              <td className="whitespace-nowrap px-4 py-3">¥{u.balance}</td>
+              <td className="px-4 py-3 font-mono text-xs text-muted">{u.role}</td>
+              <td className="px-4 py-3">
+                <span className={u.disabled
+                  ? 'inline-flex items-center rounded-full border border-danger/40 bg-danger/10 px-2 py-0.5 text-xs text-danger'
+                  : 'inline-flex items-center rounded-full border border-success/40 bg-success/10 px-2 py-0.5 text-xs text-success'}
+                >{u.disabled ? '已禁用' : '正常'}</span>
+              </td>
+              <td className="whitespace-nowrap px-4 py-3">
+                <span className="inline-flex space-x-2">
+                  <button className={`${actionCls} border-border text-foreground hover:bg-card-hover`} onClick={() => patch(u.id, { addBalance: '10' })}>+10元</button>
+                  <button className={`${actionCls} border-border text-muted hover:bg-card-hover hover:text-foreground`} onClick={() => patch(u.id, { subtractBalance: '10' })}>-10元</button>
+                  {u.disabled
+                    ? <button className={`${actionCls} border-border text-foreground hover:bg-card-hover`} onClick={() => patch(u.id, { disabled: false })}>启用</button>
+                    : <button className={`${actionCls} border-danger/40 text-danger hover:bg-danger/10`} onClick={() => patch(u.id, { disabled: true })}>禁用</button>}
+                </span>
+              </td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
     </div>
   );
 }
