@@ -45,3 +45,16 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 6. 管理员登录 → 后台添加模型（OpenAI 兼容 baseURL + key + 单价）并设为默认
 7. 用户注册 → 充值（需在设置中配置易支付）→ 聊天
 
+### Docker Compose 一键运行
+
+```bash
+docker compose up -d --build
+```
+
+- 自动完成：MySQL 启动 → dind 守护进程就绪 → 构建沙箱镜像 `agent-sandbox:latest` → 建表（`drizzle-kit push`）→ 启动应用
+- 打开 http://localhost:3000 ，首次启动自动创建管理员（`ADMIN_EMAIL`/`ADMIN_PASSWORD`），登录后在后台添加模型即可使用
+- 可选：在项目根目录创建 `.env`（compose 自动读取）覆盖默认值：`MYSQL_ROOT_PASSWORD`、`AUTH_SECRET`、`ADMIN_PASSWORD`、`APP_PORT`
+- 数据保存在 named volume（`mysql-data` / `sandbox-data`）；`docker compose down -v` 会清空全部数据
+- 应用不直接使用宿主机 Docker：沙箱容器由 `dind` 服务（需要 `privileged`）的独立守护进程管理，上传的数据通过 `sandbox-data` 卷与沙箱共享（容器内均为 `/data`）
+
+
