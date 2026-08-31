@@ -1,4 +1,4 @@
-// Docker 沙箱模块：为每个用户管理常驻容器，执行 shell 命令（含超时与输出截断），并定时回收空闲容器
+// Docker 沙箱模块：为每个「用户项目」管理独立常驻容器，执行 shell 命令（含超时与输出截断），并定时回收空闲容器
 import Docker from 'dockerode';
 import path from 'node:path';
 import { Writable } from 'node:stream';
@@ -15,10 +15,18 @@ export function getDocker(): Docker {
 
 const docker = getDocker();
 const IMAGE = 'agent-sandbox:latest';
-const containerName = (userId: number) => `agent-sandbox-${userId}`;
 
-function dataDir(userId: number): string {
-  const p = path.resolve(process.env.DATA_DIR ?? './data', String(userId));
+/** 沙箱上下文：每个用户项目一个容器 */
+export interface SandboxCtx {
+  userId: number;
+  projectId: number;
+}
+
+const ctxKey = (ctx: SandboxCtx) => `u${ctx.userId}-p${ctx.projectId}`;
+const containerName = (ctx: SandboxCtx) => `agent-sandbox-${ctxKey(ctx)}`;
+
+function dataDir(ctx: SandboxCtx): string {
+  const p = path.resolve(process.env.DATA_DIR ?? './data', String(ctx.userId), String(ctx.projectId));
   // dockerd 运行在 WSL 内：Windows 侧路径需转换为 /mnt/<drive> 形式才能 bind
   if (process.platform === 'win32') {
     const m = p.match(/^([A-Za-z]):[\\/](.*)$/);
@@ -59,18 +67,18 @@ export function headTail(output: string, keep = 4000): string {
   return capture.text();
 }
 
-const lastUsed = new Map<number, number>();
-/** 每用户命令串行队列 */
-const queues = new Map<number, Promise<unknown>>();
-function enqueue<T>(userId: number, fn: () => Promise<T>): Promise<T> {
-  const prev = queues.get(userId) ?? Promise.resolve();
+const lastUsed = new Map<string, number>();
+/** 每项目命令串行队列 */
+const queues = new Map<string, Promise<unknown>>();
+function enqueue<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = queues.get(key) ?? Promise.resolve();
   const next = prev.then(fn, fn);
-  queues.set(userId, next.catch(() => {}));
+  queues.set(key, next.catch(() => {}));
   return next;
 }
 
-async function ensureContainer(userId: number) {
-  const name = containerName(userId);
+async function ensureContainer(ctx: SandboxCtx) {
+  const name = containerName(ctx);
   const containers = await docker.listContainers({ all: true });
   const found = containers.find((x) => x.Names.includes(`/${name}`));
   let container: Docker.Container;
@@ -87,7 +95,7 @@ async function ensureContainer(userId: number) {
         HostConfig: {
           Memory: 2 * 1024 * 1024 * 1024,
           NanoCpus: 1e9,
-          Binds: [`${dataDir(userId)}:/data:rw`],
+          Binds: [`${dataDir(ctx)}:/data:rw`],
         },
         WorkingDir: '/data',
       });
@@ -103,13 +111,26 @@ async function ensureContainer(userId: number) {
   return container;
 }
 
+/** 删除项目时调用：停止并移除该项目的沙箱容器 */
+export async function removeSandbox(ctx: SandboxCtx) {
+  const key = ctxKey(ctx);
+  const prev = queues.get(key) ?? Promise.resolve();
+  queues.set(key, prev.then(async () => {
+    try { await docker.getContainer(containerName(ctx)).stop(); } catch { /* 已停止 */ }
+    try { await docker.getContainer(containerName(ctx)).remove(); } catch { /* 已消失 */ }
+    lastUsed.delete(key);
+  }));
+  return queues.get(key);
+}
+
 export interface CommandResult { output: string; exitCode: number; timedOut: boolean; }
 
-export async function runCommand(userId: number, command: string, timeoutSeconds?: number): Promise<CommandResult> {
-  return enqueue(userId, async () => {
+export async function runCommand(ctx: SandboxCtx, command: string, timeoutSeconds?: number): Promise<CommandResult> {
+  const key = ctxKey(ctx);
+  return enqueue(key, async () => {
     const timeout = (timeoutSeconds ?? Number(await getSetting('commandTimeoutSeconds'))) * 1000;
-    const container = await ensureContainer(userId);
-    lastUsed.set(userId, Date.now());
+    const container = await ensureContainer(ctx);
+    lastUsed.set(key, Date.now());
     const exec = await container.exec({
       Cmd: ['sh', '-c', command],
       AttachStdout: true, AttachStderr: true, WorkingDir: '/data',
@@ -148,9 +169,12 @@ export function startIdleReaper() {
     try {
       const minutes = Number(await getSetting('containerIdleStopMinutes'));
       const cutoff = Date.now() - minutes * 60_000;
-      for (const [userId, ts] of lastUsed) {
+      for (const [key, ts] of lastUsed) {
         if (ts < cutoff) {
-          try { await docker.getContainer(containerName(userId)).stop(); lastUsed.delete(userId); } catch { /* 已停止或消失 */ }
+          const m = key.match(/^u(\d+)-p(\d+)$/);
+          if (!m) continue;
+          const ctx = { userId: Number(m[1]), projectId: Number(m[2]) };
+          try { await docker.getContainer(containerName(ctx)).stop(); lastUsed.delete(key); } catch { /* 已停止或消失 */ }
         }
       }
     } catch (e) {

@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   }
 
   const ctx: ToolContext = {
-    userId: user.id, conversationId, model,
+    userId: user.id, projectId: conv.projectId ?? 0, conversationId, model,
     insufficient: { value: false }, subagentCount: { value: 0 },
   };
   const controller = new AbortController();

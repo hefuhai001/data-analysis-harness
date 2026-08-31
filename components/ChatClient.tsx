@@ -1,4 +1,4 @@
-// 聊天主界面客户端组件（Vercel Playground 风格）：管理会话列表与历史消息，基于 useChat 完成对话发送、流式渲染与文件上传
+// 聊天主界面客户端组件（Vercel Playground 风格）：项目内管理会话列表与历史消息，基于 useChat 完成对话发送、流式渲染与文件上传
 'use client';
 
 import { useChat } from '@ai-sdk/react';
@@ -13,6 +13,7 @@ interface StoredMsg { id: number; role: string; parts: unknown; }
 
 export default function ChatClient(props: {
   email: string; role: string; balance: string; modelName: string | null;
+  projectId: number; projectName: string;
 }) {
   const router = useRouter();
   const [convs, setConvs] = useState<Conv[]>([]);
@@ -31,7 +32,7 @@ export default function ChatClient(props: {
   });
 
   async function loadConvs() {
-    const res = await fetch('/api/conversations');
+    const res = await fetch(`/api/conversations?projectId=${props.projectId}`);
     if (res.ok) setConvs(await res.json());
   }
 
@@ -40,7 +41,11 @@ export default function ChatClient(props: {
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   async function newConversation() {
-    const res = await fetch('/api/conversations', { method: 'POST' });
+    const res = await fetch('/api/conversations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ projectId: props.projectId }),
+    });
     const conv = await res.json();
     setConvs((c) => [conv, ...c]);
     setConvId(conv.id);
@@ -71,6 +76,7 @@ export default function ChatClient(props: {
     setUploading(true);
     const fd = new FormData();
     fd.append('file', file);
+    fd.append('projectId', String(props.projectId));
     const res = await fetch('/api/upload', { method: 'POST', body: fd });
     const data = await res.json();
     setUploading(false);
@@ -80,6 +86,9 @@ export default function ChatClient(props: {
   return (
     <div className="flex h-screen bg-background text-foreground">
       <aside className="flex w-64 flex-col gap-3 border-r border-border p-3">
+        <div className="flex items-center justify-between px-1">
+          <Link href="/projects" className="truncate text-sm font-medium transition-colors duration-150 hover:text-accent">← {props.projectName}</Link>
+        </div>
         <button onClick={newConversation}
           className="rounded-md bg-accent py-2 text-sm text-white transition-colors duration-150 hover:bg-accent-hover">＋ 新对话</button>
         <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
@@ -98,6 +107,7 @@ export default function ChatClient(props: {
           <p>余额 ¥{props.balance}</p>
           <p>模型：{props.modelName ?? '未配置'}</p>
           <div className="mt-2 flex gap-3">
+            <Link href="/projects" className="transition-colors duration-150 hover:text-foreground">项目</Link>
             <Link href="/resources" className="transition-colors duration-150 hover:text-foreground">资源中心</Link>
             <Link href="/billing" className="transition-colors duration-150 hover:text-foreground">账单</Link>
             {props.role === 'admin' && <Link href="/admin" className="transition-colors duration-150 hover:text-foreground">后台</Link>}

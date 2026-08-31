@@ -1,9 +1,12 @@
-// 用户沙箱文件下载接口：按相对路径读取用户数据目录中的文件，图片内联预览、其余以附件下载
+// 项目文件下载接口：路径为 /api/files/<projectId>/<相对路径>，图片内联预览、其余以附件下载
+// 用户可访问自己项目的文件；管理员可访问任意用户的文件
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { getUser, unauthorized } from '@/lib/auth';
+import { getProjectById } from '@/lib/projects';
+import { userDir } from '@/lib/resources';
 
 const MIME: Record<string, string> = {
   '.png': 'image/png',
@@ -19,9 +22,19 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
   const user = await getUser();
   if (!user) return unauthorized();
   const { path: parts } = await params;
-  const base = path.resolve(process.env.DATA_DIR ?? './data', String(user.id));
-  const target = path.resolve(base, ...parts.map(decodeURIComponent));
-  // 防目录穿越：必须仍在用户数据目录内
+  const projectId = Number(parts[0]);
+  if (!Number.isInteger(projectId) || projectId <= 0 || parts.length < 2) {
+    return Response.json({ error: '非法路径' }, { status: 400 });
+  }
+  const project = await getProjectById(projectId);
+  if (!project) return Response.json({ error: '项目不存在' }, { status: 404 });
+  const isOwner = project.userId === user.id;
+  if (!isOwner && user.role !== 'admin') {
+    return Response.json({ error: '无权访问' }, { status: 403 });
+  }
+  const base = path.join(userDir(project.userId), String(projectId));
+  const target = path.resolve(base, ...parts.slice(1).map(decodeURIComponent));
+  // 防目录穿越：必须仍在项目目录内
   if (!target.startsWith(base + path.sep)) {
     return Response.json({ error: '非法路径' }, { status: 400 });
   }

@@ -1,4 +1,4 @@
-// 数据库表结构定义（Drizzle）：用户、模型、设置、会话、消息、用量记录、充值订单
+// 数据库表结构定义（Drizzle）：用户、项目、模型、设置、会话、消息、用量记录、充值订单
 import {
   mysqlTable, bigint, varchar, text, decimal, boolean, int, timestamp, json, index,
 } from 'drizzle-orm/mysql-core';
@@ -12,6 +12,13 @@ export const users = mysqlTable('users', {
   disabled: boolean('disabled').notNull().default(false),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+export const projects = mysqlTable('projects', {
+  id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+  userId: bigint('user_id', { mode: 'number' }).notNull(),
+  name: varchar('name', { length: 128 }).notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (t) => [index('idx_proj_user').on(t.userId)]);
 
 export const models = mysqlTable('models', {
   id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
@@ -33,9 +40,10 @@ export const settings = mysqlTable('settings', {
 export const conversations = mysqlTable('conversations', {
   id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
   userId: bigint('user_id', { mode: 'number' }).notNull(),
+  projectId: bigint('project_id', { mode: 'number' }),
   title: varchar('title', { length: 255 }).notNull().default('新对话'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-}, (t) => [index('idx_conv_user').on(t.userId)]);
+}, (t) => [index('idx_conv_user').on(t.userId), index('idx_conv_proj').on(t.projectId)]);
 
 export const messages = mysqlTable('messages', {
   id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),

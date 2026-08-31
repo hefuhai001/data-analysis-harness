@@ -8,6 +8,7 @@ import { InsufficientBalanceError, settleUsage } from '@/lib/billing';
 
 export interface ToolContext {
   userId: number;
+  projectId: number;
   conversationId: number;
   model: ModelRow;
   insufficient: { value: boolean };
@@ -38,7 +39,7 @@ export function subagentTools(ctx: ToolContext) {
         timeoutSeconds: z.number().optional().describe('超时秒数，默认取后台配置'),
       }),
       execute: async ({ command, timeoutSeconds }) => {
-        const r = await runCommand(ctx.userId, command, timeoutSeconds);
+        const r = await runCommand({ userId: ctx.userId, projectId: ctx.projectId }, command, timeoutSeconds);
         return `exit=${r.exitCode}${r.timedOut ? '（超时中断）' : ''}\n${r.output || '（无输出）'}`;
       },
     }),

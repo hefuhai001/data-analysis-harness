@@ -1,22 +1,32 @@
-// 管理端资源接口：列出全部用户的资源（按用户分组，含邮箱），支持删除任意用户的文件
+// 管理端资源接口：按用户 → 项目两级分组列出全部沙箱文件，支持删除任意用户的文件
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';
 import { requireAdmin, forbidden } from '@/lib/admin';
 import { unauthorized } from '@/lib/auth';
 import { deleteUserFile, listUserFiles } from '@/lib/resources';
+import { listProjects } from '@/lib/projects';
 
 export async function GET() {
   const admin = await requireAdmin();
   if (!admin) return admin ? forbidden() : unauthorized();
   const rows = await db.select({ id: users.id, email: users.email }).from(users);
   const groups = await Promise.all(
-    rows.map(async (u) => ({
-      userId: u.id,
-      email: u.email,
-      files: await listUserFiles(u.id),
-    })),
+    rows.map(async (u) => {
+      const projects = await listProjects(u.id);
+      return {
+        userId: u.id,
+        email: u.email,
+        projects: await Promise.all(
+          projects.map(async (p) => ({
+            projectId: p.id,
+            name: p.name,
+            files: await listUserFiles(u.id, String(p.id)),
+          })),
+        ),
+      };
+    }),
   );
-  return Response.json({ groups: groups.filter((g) => g.files.length > 0) });
+  return Response.json({ groups: groups.filter((g) => g.projects.some((p) => p.files.length > 0)) });
 }
 
 export async function DELETE(req: Request) {

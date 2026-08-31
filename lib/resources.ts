@@ -12,9 +12,9 @@ export interface ResourceFile {
   mtime: string; // ISO 时间
 }
 
-/** 递归列出用户数据目录下所有文件 */
-export async function listUserFiles(userId: number | string): Promise<ResourceFile[]> {
-  const base = userDir(userId);
+/** 递归列出用户数据目录（可指定子目录，如项目目录）下所有文件 */
+export async function listUserFiles(userId: number | string, subdir?: string): Promise<ResourceFile[]> {
+  const base = path.join(userDir(userId), subdir ?? '');
   const out: ResourceFile[] = [];
   async function walk(rel: string) {
     const abs = path.join(base, rel);
