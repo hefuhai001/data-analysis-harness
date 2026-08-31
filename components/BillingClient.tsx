@@ -14,8 +14,6 @@ export default function BillingClient() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [msg, setMsg] = useState('');
 
-  useEffect(() => { load(); }, []);
-
   async function load() {
     const [u, o] = await Promise.all([
       fetch('/api/billing/usage').then((r) => r.json()),
@@ -23,6 +21,9 @@ export default function BillingClient() {
     ]);
     setBalance(u.balance); setUsage(u.records); setOrders(o);
   }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
+  useEffect(() => { load(); }, []);
 
   async function recharge(amount: number) {
     setMsg('');
@@ -32,7 +33,7 @@ export default function BillingClient() {
     });
     const data = await res.json();
     if (!res.ok) { setMsg(data.error); return; }
-    window.location.href = data.payUrl;
+    window.location.assign(data.payUrl);
   }
 
   return (
