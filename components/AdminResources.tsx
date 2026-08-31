@@ -1,0 +1,145 @@
+// 管理端资源管理组件：按用户分组展示全部用户的沙箱文件，管理员可预览大图、下载与删除
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import ImageLightbox from './ImageLightbox';
+
+interface ResourceFile {
+  path: string;
+  size: number;
+  mtime: string;
+}
+interface Group {
+  userId: number;
+  email: string;
+  files: ResourceFile[];
+}
+
+const IMG_EXT = /\.(png|jpe?g|gif|webp|svg)$/i;
+
+function formatSize(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}
+
+export default function AdminResources() {
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
+  const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
+
+  // 初始加载：effect 内异步 fetch，回调中才 setState，避免同步级联渲染
+  useEffect(() => {
+    let active = true;
+    fetch('/api/admin/resources')
+      .then((r) => (r.ok ? r.json() : { groups: [] }))
+      .then((d) => {
+        if (active) {
+          setGroups(d.groups ?? []);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    const res = await fetch('/api/admin/resources');
+    if (res.ok) setGroups((await res.json()).groups ?? []);
+    setLoading(false);
+  }, []);
+
+  async function remove(userId: number, rel: string) {
+    if (!confirm(`确定删除用户 #${userId} 的 ${rel} 吗？`)) return;
+    const res = await fetch(`/api/admin/resources?userId=${userId}&path=${encodeURIComponent(rel)}`, { method: 'DELETE' });
+    if (res.ok) {
+      setGroups((gs) =>
+        gs.map((g) => (g.userId === userId ? { ...g, files: g.files.filter((f) => f.path !== rel) } : g)).filter((g) => g.files.length > 0),
+      );
+      setMsg('');
+    } else {
+      setMsg((await res.json()).error ?? '删除失败');
+    }
+  }
+
+  if (loading) return <p className="text-sm text-muted">加载中…</p>;
+  if (groups.length === 0) return <p className="text-sm text-muted">暂无任何用户资源</p>;
+
+  return (
+    <div className="flex flex-col gap-8">
+      {msg && <p className="text-sm text-danger">{msg}</p>}
+      <div className="flex justify-end">
+        <button onClick={refresh} className="rounded-md border border-border px-2.5 py-1 text-xs transition-colors duration-150 hover:bg-card-hover">
+          刷新
+        </button>
+      </div>
+      {groups.map((g) => (
+        <section key={g.userId} className="rounded-lg border border-border bg-card shadow-sm">
+          <div className="flex items-center justify-between border-b border-border px-6 py-4">
+            <span className="text-sm font-medium">
+              {g.email} <span className="ml-1 font-mono text-xs text-muted">#{g.userId} · {g.files.length} 个文件</span>
+            </span>
+          </div>
+          <ul className="divide-y divide-border">
+            {g.files.map((f) => {
+              const isImg = IMG_EXT.test(f.path);
+              const src = `/api/files/${f.path}`;
+              return (
+                <li key={f.path} className="flex items-center gap-4 px-6 py-3 transition-colors duration-150 hover:bg-card-hover">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-card-hover">
+                    {isImg ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={src}
+                        alt={f.path}
+                        className="h-full w-full cursor-zoom-in object-cover"
+                        loading="lazy"
+                        onClick={() => setPreview({ src, name: f.path })}
+                      />
+                    ) : (
+                      <span className="font-mono text-[10px] text-muted">{f.path.split('.').pop()?.toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-mono text-xs" title={f.path}>
+                      {isImg ? (
+                        <button className="cursor-zoom-in hover:text-accent" onClick={() => setPreview({ src, name: f.path })}>{f.path}</button>
+                      ) : (
+                        f.path
+                      )}
+                    </p>
+                    <p className="font-mono text-xs text-muted">
+                      {formatSize(f.size)} · {new Date(f.mtime).toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <a
+                      href={src}
+                      download
+                      className="rounded-md border border-border px-2.5 py-1 text-xs transition-colors duration-150 hover:bg-card-hover"
+                    >
+                      下载
+                    </a>
+                    <button
+                      onClick={() => remove(g.userId, f.path)}
+                      className="rounded-md border border-danger/40 px-2.5 py-1 text-xs text-danger transition-colors duration-150 hover:bg-danger/10"
+                    >
+                      删除
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {preview && <ImageLightbox src={preview.src} name={preview.name} onClose={() => setPreview(null)} />}
+    </div>
+  );
+}

@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin/settings" className="text-muted transition-colors duration-150 hover:text-foreground">设置</Link>
             <Link href="/admin/users" className="text-muted transition-colors duration-150 hover:text-foreground">用户</Link>
             <Link href="/admin/orders" className="text-muted transition-colors duration-150 hover:text-foreground">订单</Link>
+            <Link href="/admin/resources" className="text-muted transition-colors duration-150 hover:text-foreground">资源</Link>
           </nav>
           <Link href="/" className="ml-auto text-muted transition-colors duration-150 hover:text-foreground">← 返回聊天</Link>
         </div>

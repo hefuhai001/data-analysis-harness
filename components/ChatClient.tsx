@@ -98,6 +98,7 @@ export default function ChatClient(props: {
           <p>余额 ¥{props.balance}</p>
           <p>模型：{props.modelName ?? '未配置'}</p>
           <div className="mt-2 flex gap-3">
+            <Link href="/resources" className="transition-colors duration-150 hover:text-foreground">资源中心</Link>
             <Link href="/billing" className="transition-colors duration-150 hover:text-foreground">账单</Link>
             {props.role === 'admin' && <Link href="/admin" className="transition-colors duration-150 hover:text-foreground">后台</Link>}
             <button onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }}
