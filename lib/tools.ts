@@ -39,8 +39,12 @@ export function subagentTools(ctx: ToolContext) {
         timeoutSeconds: z.number().optional().describe('超时秒数，默认取后台配置'),
       }),
       execute: async ({ command, timeoutSeconds }) => {
+        const startedAt = Date.now();
         const r = await runCommand({ userId: ctx.userId, projectId: ctx.projectId }, command, timeoutSeconds);
-        return `exit=${r.exitCode}${r.timedOut ? '（超时中断）' : ''}\n${r.output || '（无输出）'}`;
+        return {
+          result: `exit=${r.exitCode}${r.timedOut ? '（超时中断）' : ''}\n${r.output || '（无输出）'}`,
+          durationMs: Date.now() - startedAt,
+        };
       },
     }),
     tavily_search: tool({
@@ -61,8 +65,11 @@ export function mainTools(ctx: ToolContext) {
         prompt: z.string().describe('给子代理的完整任务指令'),
       }),
       execute: async ({ description, prompt }) => {
+        const startedAt = Date.now();
         const max = Number(await getSetting('maxSubagentsPerMessage'));
-        if (ctx.subagentCount.value >= max) return '子代理数量已达上限，请直接自己完成。';
+        if (ctx.subagentCount.value >= max) {
+          return { result: '子代理数量已达上限，请直接自己完成。', durationMs: Date.now() - startedAt };
+        }
         ctx.subagentCount.value++;
         const res = await generateText({
           model: buildModel(ctx.model),
@@ -86,7 +93,10 @@ export function mainTools(ctx: ToolContext) {
           },
         });
         if (ctx.insufficient.value) throw new Error('余额不足，子代理已停止，请充值后重试');
-        return `【子代理任务】${description}\n【结果】${res.text}`;
+        return {
+          result: `【子代理任务】${description}\n【结果】${res.text}`,
+          durationMs: Date.now() - startedAt,
+        };
       },
     }),
   };
