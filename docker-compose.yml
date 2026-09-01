@@ -60,7 +60,11 @@ services:
       sandbox-build:
         condition: service_completed_successfully
     environment:
-      DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD:-simpleagent123}@mysql:3306/simple_agent
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-simpleagent123}
+      DB_NAME: simple_agent
       AUTH_SECRET: ${AUTH_SECRET:-please-change-this-to-a-long-random-string}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}

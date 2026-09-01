@@ -74,7 +74,8 @@ docker compose up -d --build
 
 | 变量 | 说明 | 默认值 |
 |---|---|---|
-| `DATABASE_URL` | MySQL 连接串 | `mysql://root:change-me@localhost:3306/simple_agent` |
+| `DB_HOST` / `DB_PORT` | MySQL 地址与端口 | `localhost` / `3306` |
+| `DB_USER` / `DB_PASSWORD` / `DB_NAME` | MySQL 账号、密码、库名（密码无需 URL 编码） | `root` / `change-me` / `simple_agent` |
 | `AUTH_SECRET` | JWT 签名密钥（长随机字符串） | — |
 | `ADMIN_EMAIL` | 初始管理员邮箱 | `admin@example.com` |
 | `ADMIN_PASSWORD` | 初始管理员密码 | `admin123` |
