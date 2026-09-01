@@ -20,7 +20,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
   if (b.inputPrice !== undefined) patch.inputPrice = String(b.inputPrice);
   if (b.outputPrice !== undefined) patch.outputPrice = String(b.outputPrice);
-  await db.update(models).set(patch).where(eq(models.id, idNum));
+  if (Object.keys(patch).length > 0) {
+    await db.update(models).set(patch).where(eq(models.id, idNum));
+  }
   if (b.isDefault) await setSetting('defaultModelId', String(idNum));
   return Response.json({ ok: true });
 }
