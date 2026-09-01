@@ -45,6 +45,8 @@ export async function POST(req: Request) {
     insufficient: { value: false }, subagentCount: { value: 0 },
   };
   const controller = new AbortController();
+  // 客户端点「停止」/断开时真正中断服务端 agent 循环（含计费）
+  req.signal.addEventListener('abort', () => controller.abort());
 
   try {
     const result = streamText({

@@ -1,6 +1,8 @@
 // 消息内容渲染组件（Vercel 风格）：按消息 parts 分别渲染文本片段与工具调用（含子代理任务）的折叠详情卡片
+// 用 React.memo 包裹：流式更新时历史消息的 parts 引用不变，跳过重渲染，避免整棵消息树随每个 token 全量重建
 'use client';
 
+import { memo } from 'react';
 import type { UIMessage } from 'ai';
 import Markdown from './Markdown';
 
@@ -8,7 +10,7 @@ function isToolPart(part: { type: string }): part is { type: string } & Record<s
   return part.type.startsWith('tool-');
 }
 
-export default function MessageParts({ parts }: { parts: UIMessage['parts'] }) {
+function MessageParts({ parts }: { parts: UIMessage['parts'] }) {
   return (
     <div className="flex flex-col gap-2">
       {parts.map((part, i) => {
@@ -44,3 +46,5 @@ export default function MessageParts({ parts }: { parts: UIMessage['parts'] }) {
     </div>
   );
 }
+
+export default memo(MessageParts);

@@ -40,7 +40,10 @@ export default function ChatClient(props: {
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
   useEffect(() => { loadConvs(); }, []);
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+  // 流式期间用瞬时滚动（smooth 高频触发会与重渲染叠加导致掉帧），结束后才平滑滚动
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: status === 'streaming' ? 'auto' : 'smooth' });
+  }, [messages, status]);
 
   async function newConversation() {
     const res = await fetch('/api/conversations', {
