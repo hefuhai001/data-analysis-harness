@@ -33,7 +33,7 @@ async function tavilySearch(query: string): Promise<string> {
 export function subagentTools(ctx: ToolContext) {
   return {
     run_command: tool({
-      description: '在用户沙箱容器内执行 sh 命令（alpine，含 python3/pandas，工作目录 /data）',
+      description: '在用户沙箱容器内执行 sh 命令（Debian，含 python3/pandas 与 R/Rscript，工作目录 /data）',
       inputSchema: z.object({
         command: z.string().describe('要执行的 shell 命令'),
         timeoutSeconds: z.number().optional().describe('超时秒数，默认取后台配置'),
