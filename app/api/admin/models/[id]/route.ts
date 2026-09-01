@@ -15,9 +15,11 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const b = await req.json().catch(() => null);
   if (!b) return Response.json({ error: '参数错误' }, { status: 400 });
   const patch: Record<string, unknown> = {};
-  for (const k of ['name', 'displayName', 'baseUrl', 'apiKey', 'enabled'] as const) {
+  for (const k of ['name', 'displayName', 'baseUrl', 'enabled'] as const) {
     if (b[k] !== undefined) patch[k] = b[k];
   }
+  // apiKey 传空串表示保持不变，防止误清空
+  if (b.apiKey) patch.apiKey = String(b.apiKey);
   if (b.inputPrice !== undefined) patch.inputPrice = String(b.inputPrice);
   if (b.outputPrice !== undefined) patch.outputPrice = String(b.outputPrice);
   if (Object.keys(patch).length > 0) {
