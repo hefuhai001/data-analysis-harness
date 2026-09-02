@@ -1,36 +1,48 @@
-// 管理端资源接口：按用户 → 项目两级分组列出全部沙箱文件（用户分组分页），支持删除任意用户的文件
+// 管理端资源接口：
+// - 不带 projectId：轻量返回用户 → 项目 分组列表（分页，不扫描文件）
+// - 带 projectId：返回该项目完整文件列表（供展开时按需请求）
+// DELETE 支持删除任意用户的文件（路径含项目 ID 前缀）
+import { count, desc } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';
 import { requireAdmin, forbidden } from '@/lib/admin';
 import { unauthorized } from '@/lib/auth';
 import { deleteUserFile, listUserFiles } from '@/lib/resources';
-import { listProjects } from '@/lib/projects';
+import { getProjectById, listProjects } from '@/lib/projects';
 import { getPagination, pageResult } from '@/lib/pagination';
 
 export async function GET(req: Request) {
   const admin = await requireAdmin();
   if (!admin) return admin ? forbidden() : unauthorized();
-  const { page, pageSize, offset } = getPagination(new URL(req.url), 5);
-  const rows = await db.select({ id: users.id, email: users.email }).from(users);
-  // 构建全部用户 → 项目 → 文件 分组（仅保留有文件的项目组）
-  const all = await Promise.all(
+  const url = new URL(req.url);
+  const want = Number(url.searchParams.get('projectId'));
+
+  // 指定项目：返回该项目文件（管理员可访问任意用户的项目）
+  if (Number.isInteger(want) && want > 0) {
+    const proj = await getProjectById(want);
+    const files = proj ? await listUserFiles(proj.userId, String(proj.id)) : [];
+    return Response.json(pageResult(
+      proj ? [{ projectId: proj.id, name: proj.name, files }] : [],
+      proj ? 1 : 0, 1, 1,
+    ));
+  }
+
+  // 未指定：轻量返回用户 → 项目 两级列表（分页用户，项目信息仅查库不扫文件）
+  const { page, pageSize, offset } = getPagination(url, 5);
+  const [{ value: total }] = await db.select({ value: count() }).from(users);
+  const rows = await db.select({ id: users.id, email: users.email }).from(users)
+    .orderBy(desc(users.id)).limit(pageSize).offset(offset);
+  const items = await Promise.all(
     rows.map(async (u) => {
       const projects = await listProjects(u.id);
       return {
         userId: u.id,
         email: u.email,
-        projects: (await Promise.all(
-          projects.map(async (p) => ({
-            projectId: p.id,
-            name: p.name,
-            files: await listUserFiles(u.id, String(p.id)),
-          })),
-        )).filter((p) => p.files.length > 0),
+        projects: projects.map((p) => ({ projectId: p.id, name: p.name })),
       };
     }),
   );
-  const filtered = all.filter((g) => g.projects.length > 0);
-  return Response.json(pageResult(filtered.slice(offset, offset + pageSize), filtered.length, page, pageSize));
+  return Response.json(pageResult(items, total, page, pageSize));
 }
 
 export async function DELETE(req: Request) {
