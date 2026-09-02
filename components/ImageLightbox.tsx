@@ -1,18 +1,31 @@
 // 图片大图预览弹窗：点击遮罩或关闭按钮退出，支持下载
+// 用 createPortal 挂到 <body>：避免被带 transform（抽屉动画等）的祖先容器改写成相对定位导致遮罩不全屏
 'use client';
 
-import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
 
 export default function ImageLightbox({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
+  const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 挂载后置标记，让 portal 只在客户端渲染，避免 SSR 下 document 未定义
+  useEffect(() => setMounted(true), []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // 打开时锁定背景滚动，关闭恢复
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [onClose]);
 
-  return (
+  if (!mounted) return null;
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-8 backdrop-blur-sm"
       onClick={onClose}
@@ -39,6 +52,7 @@ export default function ImageLightbox({ src, name, onClose }: { src: string; nam
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={name} className="max-h-[80vh] max-w-full rounded-lg border border-white/20 object-contain" />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
