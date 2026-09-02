@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import LogoutButton from './LogoutButton';
 
 interface Project { id: number; name: string; createdAt: string; }
 
@@ -86,6 +87,7 @@ export default function ProjectsClient({ email, role }: { email: string; role: s
             {role === 'admin' && <a href="/admin" className="transition-colors duration-150 hover:text-foreground">后台</a>}
             <a href="/resources" className="transition-colors duration-150 hover:text-foreground">资源中心</a>
             <a href="/billing" className="transition-colors duration-150 hover:text-foreground">账单</a>
+            <LogoutButton className="transition-colors duration-150 hover:text-danger" />
           </div>
         </div>
       </header>

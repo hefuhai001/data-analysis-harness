@@ -1,7 +1,8 @@
-// 管理后台布局：校验登录与管理员身份，提供 Vercel 风格顶部导航栏
+// 管理后台布局：校验登录与管理员身份，提供 Vercel 风格顶部导航栏（含退出登录）
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';
+import LogoutButton from '@/components/LogoutButton';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
@@ -19,7 +20,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin/orders" className="text-muted transition-colors duration-150 hover:text-foreground">订单</Link>
             <Link href="/admin/resources" className="text-muted transition-colors duration-150 hover:text-foreground">资源</Link>
           </nav>
-          <Link href="/" className="ml-auto text-muted transition-colors duration-150 hover:text-foreground">← 返回聊天</Link>
+          <div className="ml-auto flex items-center gap-5">
+            <Link href="/" className="text-muted transition-colors duration-150 hover:text-foreground">← 返回聊天</Link>
+            <LogoutButton className="text-muted transition-colors duration-150 hover:text-danger" />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-10">{children}</main>
