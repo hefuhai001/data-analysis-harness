@@ -3,7 +3,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 
 interface Usage { id: number; inputTokens: number; outputTokens: number; cost: string; createdAt: string; }
 interface Order { id: number; outTradeNo: string; amount: string; status: string; createdAt: string; }
@@ -41,9 +40,7 @@ export default function BillingClient() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <Link href="/" className="text-sm text-muted transition-colors duration-150 hover:text-foreground">← 返回聊天</Link>
-
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       {/* 页头：大标题 + 右侧主操作 */}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div>

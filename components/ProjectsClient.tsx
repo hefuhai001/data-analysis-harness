@@ -1,13 +1,13 @@
 // 项目列表/新建客户端组件：展示项目卡片、创建项目、重命名、删除、进入项目
+// 头部导航栏由前台布局（(site)/layout）统一提供
 'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import LogoutButton from './LogoutButton';
 
 interface Project { id: number; name: string; createdAt: string; }
 
-export default function ProjectsClient({ email, role }: { email: string; role: string }) {
+export default function ProjectsClient() {
   const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
   const [name, setName] = useState('');
@@ -78,52 +78,38 @@ export default function ProjectsClient({ email, role }: { email: string; role: s
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="border-b border-border">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
-          <span className="text-sm font-medium">我的项目</span>
-          <div className="flex items-center gap-3 text-xs text-muted">
-            <span className="hidden sm:inline">{email}</span>
-            {role === 'admin' && <a href="/admin" className="transition-colors duration-150 hover:text-foreground">后台</a>}
-            <a href="/resources" className="transition-colors duration-150 hover:text-foreground">资源中心</a>
-            <a href="/billing" className="transition-colors duration-150 hover:text-foreground">账单</a>
-            <LogoutButton className="transition-colors duration-150 hover:text-danger" />
-          </div>
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      {/* 新建项目 */}
+      <section className="mb-10 rounded-lg border border-border bg-card shadow-sm">
+        <div className="border-b border-border px-6 py-4">
+          <h1 className="text-sm font-medium">新建项目</h1>
+          <p className="mt-0.5 text-xs text-muted">每个项目拥有独立的沙箱容器、数据目录与会话空间</p>
         </div>
-      </header>
+        <div className="flex gap-2 px-6 py-4">
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && create()}
+            placeholder="项目名称，如：用户行为分析"
+            className="flex-1 rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+            maxLength={128}
+          />
+          <button
+            onClick={create}
+            disabled={creating || !name.trim()}
+            className="rounded-md bg-accent px-4 py-2 text-sm text-white transition-colors duration-150 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {creating ? '创建中…' : '创建项目'}
+          </button>
+        </div>
+        {msg && <p className="px-6 pb-4 text-sm text-danger">{msg}</p>}
+      </section>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-        {/* 新建项目 */}
-        <section className="mb-10 rounded-lg border border-border bg-card shadow-sm">
-          <div className="border-b border-border px-6 py-4">
-            <h1 className="text-sm font-medium">新建项目</h1>
-            <p className="mt-0.5 text-xs text-muted">每个项目拥有独立的沙箱容器、数据目录与会话空间</p>
-          </div>
-          <div className="flex gap-2 px-6 py-4">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && create()}
-              placeholder="项目名称，如：用户行为分析"
-              className="flex-1 rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-              maxLength={128}
-            />
-            <button
-              onClick={create}
-              disabled={creating || !name.trim()}
-              className="rounded-md bg-accent px-4 py-2 text-sm text-white transition-colors duration-150 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {creating ? '创建中…' : '创建项目'}
-            </button>
-          </div>
-          {msg && <p className="px-6 pb-4 text-sm text-danger">{msg}</p>}
-        </section>
-
-        {/* 项目列表 */}
-        {loading ? (
-          <p className="text-sm text-muted">加载中…</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* 项目列表 */}
+      {loading ? (
+        <p className="text-sm text-muted">加载中…</p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => (
               <div
                 key={p.id}
@@ -158,7 +144,6 @@ export default function ProjectsClient({ email, role }: { email: string; role: s
             )}
           </div>
         )}
-      </main>
     </div>
   );
 }
