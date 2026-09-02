@@ -1,8 +1,9 @@
-// 管理后台布局：校验登录与管理员身份，提供 Vercel 风格顶部导航栏（含退出登录）
+// 管理后台布局：校验登录与管理员身份，提供 Vercel 风格顶部导航栏（当前页选中加粗，含退出登录）
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';
 import LogoutButton from '@/components/LogoutButton';
+import AdminNav from '@/components/AdminNav';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
@@ -13,13 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-6 text-sm">
           <span className="font-semibold tracking-tight">管理后台</span>
-          <nav className="flex items-center gap-5">
-            <Link href="/admin" className="text-muted transition-colors duration-150 hover:text-foreground">模型</Link>
-            <Link href="/admin/settings" className="text-muted transition-colors duration-150 hover:text-foreground">设置</Link>
-            <Link href="/admin/users" className="text-muted transition-colors duration-150 hover:text-foreground">用户</Link>
-            <Link href="/admin/orders" className="text-muted transition-colors duration-150 hover:text-foreground">订单</Link>
-            <Link href="/admin/resources" className="text-muted transition-colors duration-150 hover:text-foreground">资源</Link>
-          </nav>
+          <AdminNav />
           <div className="ml-auto flex items-center gap-5">
             <Link href="/" className="text-muted transition-colors duration-150 hover:text-foreground">← 返回聊天</Link>
             <LogoutButton className="text-muted transition-colors duration-150 hover:text-danger" />

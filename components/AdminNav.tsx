@@ -1,0 +1,26 @@
+// 管理后台顶部导航（client）：模型/设置/用户/订单/资源，当前页选中加粗显示
+'use client';
+
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
+
+export default function AdminNav() {
+  const pathname = usePathname() ?? '';
+  const nav = [
+    { href: '/admin', label: '模型', match: (p: string) => p === '/admin' },
+    { href: '/admin/settings', label: '设置', match: (p: string) => p.startsWith('/admin/settings') },
+    { href: '/admin/users', label: '用户', match: (p: string) => p.startsWith('/admin/users') },
+    { href: '/admin/orders', label: '订单', match: (p: string) => p.startsWith('/admin/orders') },
+    { href: '/admin/resources', label: '资源', match: (p: string) => p.startsWith('/admin/resources') },
+  ];
+  return (
+    <nav className="flex items-center gap-5">
+      {nav.map((n) => (
+        <Link key={n.href} href={n.href}
+          className={`transition-colors duration-150 hover:text-foreground ${n.match(pathname) ? 'font-semibold text-foreground' : 'text-muted'}`}>
+          {n.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
