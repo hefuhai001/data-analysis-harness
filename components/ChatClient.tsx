@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import MessageParts from '@/components/MessageParts';
+import ProjectFiles from '@/components/ProjectFiles';
 
 interface Conv { id: number; title: string; }
 interface StoredMsg { id: number; role: string; parts: unknown; }
@@ -21,6 +22,8 @@ export default function ChatClient(props: {
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<string[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(false); // 移动端会话抽屉开关
+  const [filesOpen, setFilesOpen] = useState(false); // <lg 下项目文件抽屉开关
+  const [filesSignal, setFilesSignal] = useState(0); // 递增触发项目文件面板自动刷新
   const pendingUploads = useRef<string[]>([]);
   // 会话 id 的 ref 镜像：useChat 请求体每次发请求时实时读取，保证「新建会话后立即发送」也能带上最新 id
   const convIdRef = useRef<number | null>(null);
@@ -50,6 +53,12 @@ export default function ChatClient(props: {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: status === 'streaming' ? 'auto' : 'smooth' });
   }, [messages, status]);
+  // Agent 跑完后（streaming → ready/error）自动刷新一次项目文件面板，让新产出的资源及时出现
+  const prevStatus = useRef(status);
+  useEffect(() => {
+    if (prevStatus.current === 'streaming' && status !== 'streaming') setFilesSignal((s) => s + 1);
+    prevStatus.current = status;
+  }, [status]);
 
   /** 新建会话，返回新会话 id（失败返回 null），供「无会话时发送自动新建」复用 */
   async function newConversation(): Promise<number | null> {
@@ -100,6 +109,9 @@ export default function ChatClient(props: {
     if (res.ok) {
       pendingUploads.current.push(data.filename);
       setUploaded((f) => [...f, data.filename]);
+      // 刷新项目文件面板并自动打开（让用户立刻看到刚上传的文件）
+      setFilesSignal((s) => s + 1);
+      setFilesOpen(true);
     }
   }
 
@@ -158,12 +170,14 @@ export default function ChatClient(props: {
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
-        {/* 移动端顶栏：汉堡开抽屉 + 项目名 + 当前模型 */}
-        <div className="flex items-center gap-3 border-b border-border px-3 py-2 md:hidden">
+        {/* 移动端顶栏：汉堡开会话抽屉 + 项目名 + 当前模型 + 项目文件入口（<lg 显示） */}
+        <div className="flex items-center gap-3 border-b border-border px-3 py-2 lg:hidden">
           <button aria-label="打开会话列表" onClick={() => setSidebarOpen(true)}
-            className="rounded-md border border-border px-2 py-1 text-sm transition-colors duration-150 hover:bg-card-hover">☰</button>
+            className="rounded-md border border-border px-2 py-1 text-sm transition-colors duration-150 hover:bg-card-hover md:hidden">☰</button>
           <Link href="/projects" className="truncate text-sm font-medium transition-colors duration-150 hover:text-accent">← {props.projectName}</Link>
-          <span className="ml-auto truncate text-xs text-muted">{props.modelName ?? '未配置模型'}</span>
+          <span className="ml-auto hidden truncate text-xs text-muted sm:inline">{props.modelName ?? '未配置模型'}</span>
+          <button aria-label="项目文件" onClick={() => setFilesOpen(true)}
+            className="rounded-md border border-border px-2 py-1 text-sm transition-colors duration-150 hover:bg-card-hover">📁</button>
         </div>
         <div className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl px-3 py-4 md:px-6 md:py-8">
@@ -235,6 +249,19 @@ export default function ChatClient(props: {
           </form>
         </div>
       </main>
+
+      {/* 项目文件面板：≥lg 右侧常驻 */}
+      <div className="hidden w-72 shrink-0 border-l border-border lg:flex">
+        <ProjectFiles projectId={props.projectId} signal={filesSignal} />
+      </div>
+      {/* 项目文件面板：<lg 覆盖式抽屉 */}
+      {filesOpen && (
+        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setFilesOpen(false)} />
+      )}
+      <div
+        className={`fixed inset-y-0 right-0 z-40 flex w-80 max-w-[85vw] border-l border-border bg-background transition-transform duration-200 lg:hidden ${filesOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <ProjectFiles projectId={props.projectId} signal={filesSignal} onClose={() => setFilesOpen(false)} />
+      </div>
     </div>
   );
 }
