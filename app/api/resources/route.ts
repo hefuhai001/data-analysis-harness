@@ -1,4 +1,7 @@
-// 用户资源接口：按项目分组列出沙箱文件（支持 ?projectId=N 只看指定项目，否则按项目分页 ?page=&pageSize=），支持删除文件
+// 用户资源接口：
+// - 不带 projectId：轻量返回项目分页列表（不扫描文件，?page=&pageSize= 默认每页 10）
+// - 带 projectId：返回该项目的完整文件列表（供展开/右侧面板使用）
+// DELETE 支持删除指定文件（路径含项目 ID 前缀）
 import { getUser, unauthorized } from '@/lib/auth';
 import { deleteUserFile, listUserFiles } from '@/lib/resources';
 import { listProjects } from '@/lib/projects';
@@ -13,20 +16,25 @@ export async function GET(req: Request) {
   // 指定 projectId 时仅处理该项目（非本人项目自然为空，不越权）
   const targets = Number.isInteger(want) && want > 0 ? all.filter((p) => p.id === want) : all;
 
-  // 指定项目时返回该项目完整文件（不分页）；未指定时按项目分组分页
   const { page, pageSize, offset } = Number.isInteger(want) && want > 0
     ? { page: 1, pageSize: Math.max(1, targets.length), offset: 0 }
-    : getPagination(url, 6);
-
+    : getPagination(url, 10);
   const slice = targets.slice(offset, offset + pageSize);
-  const groups = await Promise.all(
-    slice.map(async (p) => ({
-      projectId: p.id,
-      name: p.name,
-      files: await listUserFiles(user.id, String(p.id)),
-    })),
-  );
-  return Response.json(pageResult(groups, targets.length, page, pageSize));
+
+  if (Number.isInteger(want) && want > 0) {
+    // 指定项目：返回该项目分组（含全部文件）
+    const groups = await Promise.all(
+      slice.map(async (p) => ({
+        projectId: p.id,
+        name: p.name,
+        files: await listUserFiles(user.id, String(p.id)),
+      })),
+    );
+    return Response.json(pageResult(groups, targets.length, page, pageSize));
+  }
+  // 项目列表：只返回项目元信息，文件待展开时再按需请求
+  const items = slice.map((p) => ({ projectId: p.id, name: p.name }));
+  return Response.json(pageResult(items, targets.length, page, pageSize));
 }
 
 export async function DELETE(req: Request) {
