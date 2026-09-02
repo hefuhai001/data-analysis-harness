@@ -22,16 +22,21 @@ export default function ChatClient(props: {
   const [uploaded, setUploaded] = useState<string[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(false); // 移动端会话抽屉开关
   const pendingUploads = useRef<string[]>([]);
+  // 会话 id 的 ref 镜像：useChat 请求体每次发请求时实时读取，保证「新建会话后立即发送」也能带上最新 id
+  const convIdRef = useRef<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  function selectConv(id: number | null) {
+    convIdRef.current = id;
+    setConvId(id);
+  }
 
   const {
     messages, sendMessage, status, stop, error, setMessages,
   } = useChat({
-    transport: new DefaultChatTransport({
-      api: '/api/chat',
-      body: () => ({ conversationId: convId }),
-    }),
+    // 会话 id 通过 sendMessage 的第二参 body 显式传入（见 sendWithUploads），避免依赖请求闭包
+    transport: new DefaultChatTransport({ api: '/api/chat' }),
   });
 
   async function loadConvs() {
@@ -46,21 +51,24 @@ export default function ChatClient(props: {
     bottomRef.current?.scrollIntoView({ behavior: status === 'streaming' ? 'auto' : 'smooth' });
   }, [messages, status]);
 
-  async function newConversation() {
+  /** 新建会话，返回新会话 id（失败返回 null），供「无会话时发送自动新建」复用 */
+  async function newConversation(): Promise<number | null> {
     const res = await fetch('/api/conversations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ projectId: props.projectId }),
     });
+    if (!res.ok) return null;
     const conv = await res.json();
     setConvs((c) => [conv, ...c]);
-    setConvId(conv.id);
+    selectConv(conv.id);
     setMessages([]);
     setSidebarOpen(false);
+    return conv.id;
   }
 
   async function openConv(id: number) {
-    setConvId(id);
+    selectConv(id);
     const res = await fetch(`/api/conversations/${id}`);
     if (res.ok) {
       const data = await res.json();
@@ -77,7 +85,7 @@ export default function ChatClient(props: {
   async function deleteConv(id: number) {
     await fetch(`/api/conversations/${id}`, { method: 'DELETE' });
     setConvs((c) => c.filter((x) => x.id !== id));
-    if (convId === id) { setConvId(null); setMessages([]); }
+    if (convId === id) { selectConv(null); setMessages([]); }
   }
 
   async function upload(file: File) {
@@ -104,7 +112,10 @@ export default function ChatClient(props: {
       pendingUploads.current = [];
       setUploaded([]);
     }
-    sendMessage({ text: final });
+    sendMessage(
+      { text: final },
+      { body: { conversationId: convIdRef.current } },
+    );
   }
 
   return (
@@ -188,11 +199,17 @@ export default function ChatClient(props: {
         </div>
         <div className="border-t border-border p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:p-4">
           <form className="mx-auto flex max-w-3xl flex-col gap-2"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               const input = (e.currentTarget.elements.namedItem('text') as HTMLInputElement);
-              if (!input.value.trim() || !convId) { if (!convId) alert('请先新建对话'); return; }
-              sendWithUploads(input.value);
+              const text = input.value.trim();
+              if (!text) return;
+              // 尚未选择会话时自动新建一个，再发送当前消息
+              if (!convIdRef.current) {
+                const created = await newConversation();
+                if (!created) return; // 新建失败（如未登录），保留输入内容
+              }
+              sendWithUploads(text);
               input.value = '';
             }}>
             {uploaded.length > 0 && (
@@ -206,7 +223,7 @@ export default function ChatClient(props: {
             <div className="flex gap-2">
             <input name="text"
               className="min-w-0 flex-1 rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-              placeholder={convId ? '输入分析需求…' : '先点击「新对话」'} autoFocus />
+              placeholder={convId ? '输入分析需求…' : '输入分析需求，将自动新建对话…'} autoFocus />
             <input ref={fileRef} type="file" hidden
               onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
             <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()}
