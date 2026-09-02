@@ -1,8 +1,9 @@
-// 资源中心客户端组件：按项目分组展示当前用户全部沙箱文件，图片缩略图预览（点击查看大图）、下载与删除
+// 资源中心客户端组件：按项目分组展示当前用户沙箱文件（项目分页），图片缩略图预览（点击查看大图）、下载与删除
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import ImageLightbox from './ImageLightbox';
+import Pagination from './Pagination';
 
 interface ResourceFile {
   path: string;
@@ -28,31 +29,28 @@ export default function ResourceCenter() {
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
+  // 项目分组分页
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/resources')
-      .then((r) => (r.ok ? r.json() : { groups: [] }))
-      .then((d) => {
-        if (active) {
-          setGroups(d.groups ?? []);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (p: number) => {
     setLoading(true);
-    const res = await fetch('/api/resources');
-    if (res.ok) setGroups((await res.json()).groups ?? []);
+    const res = await fetch(`/api/resources?page=${p}&pageSize=6`);
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setGroups(d.items ?? []);
+      setTotal(d.total ?? 0);
+      setTotalPages(d.totalPages ?? 1);
+      if ((d.items ?? []).length === 0 && (d.page ?? 1) > 1) setPage(d.page - 1);
+    }
     setLoading(false);
   }, []);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
+  useEffect(() => { load(page); }, [page, load]);
+
+  const refresh = useCallback(() => { load(page); }, [load, page]);
 
   async function remove(projectId: number, rel: string) {
     if (!confirm(`确定删除 ${rel} 吗？此操作不可恢复。`)) return;
@@ -67,21 +65,23 @@ export default function ResourceCenter() {
     }
   }
 
-  const total = groups.reduce((n, g) => n + g.files.length, 0);
+  const fileCount = groups.reduce((n, g) => n + g.files.length, 0);
 
   return (
     <div className="mx-auto w-full max-w-4xl">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-lg font-medium">资源中心</h1>
-          <p className="text-xs text-muted">按项目汇总全部分析结果（{loading ? '…' : `${groups.length} 个项目 · ${total} 个文件`}）</p>
+          <p className="text-xs text-muted">
+            {loading ? '加载中…' : `按项目汇总（共 ${total} 个项目，当前页 ${fileCount} 个文件）`}
+          </p>
         </div>
         <button onClick={refresh} className="rounded-md border border-border px-2.5 py-1 text-xs transition-colors duration-150 hover:bg-card-hover">
           刷新
         </button>
       </div>
       {msg && <p className="mb-4 text-sm text-danger">{msg}</p>}
-      {!loading && total === 0 && (
+      {!loading && fileCount === 0 && (
         <p className="rounded-lg border border-border bg-card py-16 text-center text-sm text-muted shadow-sm">
           暂无资源，进入项目聊天里让 Agent 生成分析结果吧
         </p>
@@ -150,6 +150,9 @@ export default function ResourceCenter() {
             )}
           </section>
         ))}
+      </div>
+      <div className="mt-4 flex justify-end rounded-lg border border-border bg-card">
+        <Pagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
       </div>
       {preview && <ImageLightbox src={preview.src} name={preview.name} onClose={() => setPreview(null)} />}
     </div>

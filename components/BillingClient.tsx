@@ -2,7 +2,8 @@
 // 样式为 Vercel 风格（黑白灰 + 蓝色强调色），业务逻辑、state 与 fetch 调用保持不变
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Pagination from './Pagination';
 
 interface Usage { id: number; inputTokens: number; outputTokens: number; cost: string; createdAt: string; }
 interface Order { id: number; outTradeNo: string; amount: string; status: string; createdAt: string; }
@@ -16,17 +17,30 @@ export default function BillingClient() {
   const [msg, setMsg] = useState('');
   // 纯 UI 选中态：仅控制充值档位高亮，不改变原有充值流程
   const [selected, setSelected] = useState<number | null>(null);
+  // 用量明细分页
+  const [usagePage, setUsagePage] = useState(1);
+  const [usageTotal, setUsageTotal] = useState(0);
+  const [usageTotalPages, setUsageTotalPages] = useState(1);
 
-  async function load() {
-    const [u, o] = await Promise.all([
-      fetch('/api/billing/usage').then((r) => r.json()),
-      fetch('/api/billing/orders').then((r) => r.json()),
-    ]);
-    setBalance(u.balance); setUsage(u.records); setOrders(o);
+  async function loadOrders() {
+    setOrders(await fetch('/api/billing/orders').then((r) => r.json()));
   }
 
+  const loadUsage = useCallback(async (page: number) => {
+    const res = await fetch(`/api/billing/usage?page=${page}&pageSize=10`);
+    if (!res.ok) return;
+    const d = await res.json();
+    setBalance(d.balance);
+    setUsage(d.items ?? []);
+    setUsageTotal(d.total ?? 0);
+    setUsageTotalPages(d.totalPages ?? 1);
+  }, []);
+
   // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
-  useEffect(() => { load(); }, []);
+  useEffect(() => { loadOrders(); }, []);
+  // 首次加载与翻页时拉取用量明细
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
+  useEffect(() => { loadUsage(usagePage); }, [usagePage, loadUsage]);
 
   async function recharge(amount: number) {
     setMsg('');
@@ -125,9 +139,7 @@ export default function BillingClient() {
 
       {/* 用量明细 */}
       <section className="mt-10">
-        <h2 className="text-lg font-semibold tracking-tight">
-          用量明细<span className="ml-2 text-sm font-normal text-muted">最近 100 条</span>
-        </h2>
+        <h2 className="text-lg font-semibold tracking-tight">用量明细</h2>
         <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
           <table className="w-full text-sm">
             <thead>
@@ -152,6 +164,9 @@ export default function BillingClient() {
               )}
             </tbody>
           </table>
+          <div className="border-t border-border">
+            <Pagination page={usagePage} totalPages={usageTotalPages} total={usageTotal} onPageChange={setUsagePage} />
+          </div>
         </div>
       </section>
     </div>

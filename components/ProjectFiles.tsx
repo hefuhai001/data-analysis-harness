@@ -102,9 +102,9 @@ export default function ProjectFiles({ projectId, signal = 0, onClose }: Props) 
   const refresh = useCallback(async () => {
     setLoading(true);
     const res = await fetch(`/api/resources?projectId=${projectId}`);
-    const data = await res.json().catch(() => ({ groups: [] }));
+    const data = await res.json().catch(() => ({ items: [] }));
     if (res.ok) {
-      const group = (data.groups ?? []).find((g: { projectId: number }) => g.projectId === projectId);
+      const group = (data.items ?? []).find((g: { projectId: number }) => g.projectId === projectId);
       setFiles(group?.files ?? []);
       setMsg('');
     } else {

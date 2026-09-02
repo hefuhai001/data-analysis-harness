@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import ImageLightbox from './ImageLightbox';
+import Pagination from './Pagination';
 
 interface ResourceFile {
   path: string;
@@ -33,31 +34,28 @@ export default function AdminResources() {
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
+  // 用户分组分页
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/admin/resources')
-      .then((r) => (r.ok ? r.json() : { groups: [] }))
-      .then((d) => {
-        if (active) {
-          setGroups(d.groups ?? []);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (p: number) => {
     setLoading(true);
-    const res = await fetch('/api/admin/resources');
-    if (res.ok) setGroups((await res.json()).groups ?? []);
+    const res = await fetch(`/api/admin/resources?page=${p}&pageSize=5`);
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setGroups(d.items ?? []);
+      setTotal(d.total ?? 0);
+      setTotalPages(d.totalPages ?? 1);
+      if ((d.items ?? []).length === 0 && (d.page ?? 1) > 1) setPage(d.page - 1);
+    }
     setLoading(false);
   }, []);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
+  useEffect(() => { load(page); }, [page, load]);
+
+  const refresh = useCallback(() => { load(page); }, [load, page]);
 
   async function remove(userId: number, projectId: number, rel: string) {
     if (!confirm(`确定删除用户 #${userId} 的 ${rel} 吗？`)) return;
@@ -86,7 +84,8 @@ export default function AdminResources() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted">有文件的用户分组共 {total} 组</p>
         <button onClick={refresh} className="rounded-md border border-border px-2.5 py-1 text-xs transition-colors duration-150 hover:bg-card-hover">
           刷新
         </button>
@@ -161,6 +160,9 @@ export default function AdminResources() {
           </div>
         </section>
       ))}
+      <div className="flex justify-end rounded-lg border border-border bg-card">
+        <Pagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
+      </div>
       {preview && <ImageLightbox src={preview.src} name={preview.name} onClose={() => setPreview(null)} />}
     </div>
   );

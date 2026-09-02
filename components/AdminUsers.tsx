@@ -1,7 +1,8 @@
-// 管理后台-用户管理组件：查看用户列表，调整余额并禁用/启用用户（Vercel 风格卡片 + 表格）
+// 管理后台-用户管理组件：分页查看用户列表，调整余额并禁用/启用用户（Vercel 风格卡片 + 表格）
 'use client';
 
 import { useEffect, useState } from 'react';
+import Pagination from './Pagination';
 
 interface U { id: number; email: string; balance: string; role: string; disabled: boolean; }
 
@@ -9,16 +10,27 @@ const actionCls = 'rounded-md border px-2 py-1 text-xs transition-colors duratio
 
 export default function AdminUsers() {
   const [list, setList] = useState<U[]>([]);
+  // 分页
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
-  async function load() { setList(await fetch('/api/admin/users').then((r) => r.json())); }
+  async function load(p: number) {
+    const res = await fetch(`/api/admin/users?page=${p}&pageSize=10`);
+    if (!res.ok) return;
+    const d = await res.json();
+    setList(d.items ?? []);
+    setTotal(d.total ?? 0);
+    setTotalPages(d.totalPages ?? 1);
+  }
   // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(page); }, [page]);
 
   async function patch(id: number, body: object) {
     await fetch(`/api/admin/users/${id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
-    load();
+    load(page);
   }
 
   return (
@@ -60,6 +72,9 @@ export default function AdminUsers() {
             </tr>
           ))}</tbody>
         </table>
+        <div className="border-t border-border">
+          <Pagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
+        </div>
       </div>
     </div>
   );

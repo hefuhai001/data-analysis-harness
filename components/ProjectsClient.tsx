@@ -1,9 +1,10 @@
-// 项目列表/新建客户端组件：展示项目卡片、创建项目、重命名、删除、进入项目
+// 项目列表/新建客户端组件：展示项目卡片（分页）、创建项目、重命名、删除、进入项目
 // 头部导航栏由前台布局（(site)/layout）统一提供
 'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Pagination from './Pagination';
 
 interface Project { id: number; name: string; createdAt: string; }
 
@@ -14,24 +15,31 @@ export default function ProjectsClient() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [msg, setMsg] = useState('');
+  // 分页
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/projects')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((d) => {
-        if (active) {
-          setProjects(d);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  async function load(p: number) {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/projects?page=${p}&pageSize=12`);
+      if (!res.ok) { setProjects([]); return; }
+      const d = await res.json();
+      setProjects(d.items ?? []);
+      setTotal(d.total ?? 0);
+      setTotalPages(d.totalPages ?? 1);
+      // 删除导致当前页为空且非首页时回退
+      if ((d.items ?? []).length === 0 && d.page > 1) setPage(d.page - 1);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
+  useEffect(() => { load(1); }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
+  useEffect(() => { load(page); }, [page]);
 
   async function create() {
     const trimmed = name.trim();
@@ -45,8 +53,6 @@ export default function ProjectsClient() {
     setCreating(false);
     if (res.ok) {
       const proj = await res.json();
-      setProjects((p) => [...p, proj]);
-      setName('');
       setMsg('');
       router.push(`/projects/${proj.id}`);
     } else {
@@ -70,8 +76,8 @@ export default function ProjectsClient() {
     if (!confirm(`确定删除项目「${p.name}」吗？\n该项目下的全部会话、沙箱容器与文件将被永久删除。`)) return;
     const res = await fetch(`/api/projects?id=${p.id}`, { method: 'DELETE' });
     if (res.ok) {
-      setProjects((ps) => ps.filter((x) => x.id !== p.id));
       setMsg('');
+      load(page);
     } else {
       setMsg((await res.json()).error ?? '删除失败');
     }
@@ -109,7 +115,8 @@ export default function ProjectsClient() {
       {loading ? (
         <p className="text-sm text-muted">加载中…</p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => (
               <div
                 key={p.id}
@@ -143,7 +150,11 @@ export default function ProjectsClient() {
               <p className="col-span-full py-10 text-center text-sm text-muted">还没有项目，先创建一个吧</p>
             )}
           </div>
-        )}
+          <div className="mt-4 flex justify-end rounded-lg border border-border bg-card">
+            <Pagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
+          </div>
+        </>
+      )}
     </div>
   );
 }

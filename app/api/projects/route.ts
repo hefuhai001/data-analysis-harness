@@ -1,11 +1,21 @@
-// 项目管理接口：列出、创建、重命名、删除当前用户的项目
+// 项目管理接口：列出（分页）、创建、重命名、删除当前用户的项目
+import { asc, count, eq } from 'drizzle-orm';
 import { getUser, unauthorized } from '@/lib/auth';
-import { createProject, deleteProject, listProjects, renameProject } from '@/lib/projects';
+import { createProject, deleteProject, ensureDefaultProject, renameProject } from '@/lib/projects';
+import { db } from '@/lib/db';
+import { projects } from '@/lib/db/schema';
+import { getPagination, pageResult } from '@/lib/pagination';
 
-export async function GET() {
+export async function GET(req: Request) {
   const user = await getUser();
   if (!user) return unauthorized();
-  return Response.json(await listProjects(user.id));
+  await ensureDefaultProject(user.id);
+  const { page, pageSize, offset } = getPagination(new URL(req.url), 12);
+  const where = eq(projects.userId, user.id);
+  const [{ value: total }] = await db.select({ value: count() }).from(projects).where(where);
+  const rows = await db.select().from(projects)
+    .where(where).orderBy(asc(projects.id)).limit(pageSize).offset(offset);
+  return Response.json(pageResult(rows, total, page, pageSize));
 }
 
 export async function POST(req: Request) {

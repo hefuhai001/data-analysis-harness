@@ -1,14 +1,17 @@
-// 管理端用户接口：获取全部用户列表（含余额、角色、禁用状态）
-import { desc } from 'drizzle-orm';
+// 管理端用户接口：分页获取全部用户列表（含余额、角色、禁用状态）
+import { count, desc } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';
 import { requireAdmin, forbidden } from '@/lib/admin';
+import { getPagination, pageResult } from '@/lib/pagination';
 
-export async function GET() {
+export async function GET(req: Request) {
   if (!(await requireAdmin())) return forbidden();
+  const { page, pageSize, offset } = getPagination(new URL(req.url), 10);
+  const [{ value: total }] = await db.select({ value: count() }).from(users);
   const rows = await db.select({
     id: users.id, email: users.email, balance: users.balance,
     role: users.role, disabled: users.disabled, createdAt: users.createdAt,
-  }).from(users).orderBy(desc(users.id));
-  return Response.json(rows);
+  }).from(users).orderBy(desc(users.id)).limit(pageSize).offset(offset);
+  return Response.json(pageResult(rows, total, page, pageSize));
 }
