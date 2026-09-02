@@ -20,6 +20,7 @@ export default function ChatClient(props: {
   const [convId, setConvId] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<string[]>([]);
+  const [sidebarOpen, setSidebarOpen] = useState(false); // 移动端会话抽屉开关
   const pendingUploads = useRef<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -55,6 +56,7 @@ export default function ChatClient(props: {
     setConvs((c) => [conv, ...c]);
     setConvId(conv.id);
     setMessages([]);
+    setSidebarOpen(false);
   }
 
   async function openConv(id: number) {
@@ -68,6 +70,7 @@ export default function ChatClient(props: {
         parts: m.parts as UIMessage['parts'],
       }));
       setMessages(history);
+      setSidebarOpen(false);
     }
   }
 
@@ -105,8 +108,13 @@ export default function ChatClient(props: {
   }
 
   return (
-    <div className="flex h-screen bg-background text-foreground">
-      <aside className="flex w-64 flex-col gap-3 border-r border-border p-3">
+    <div className="flex h-dvh bg-background text-foreground">
+      {/* 移动端抽屉遮罩 */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col gap-3 border-r border-border bg-background p-3 transition-transform duration-200 md:static md:z-auto md:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center justify-between px-1">
           <Link href="/projects" className="truncate text-sm font-medium transition-colors duration-150 hover:text-accent">← {props.projectName}</Link>
         </div>
@@ -138,22 +146,29 @@ export default function ChatClient(props: {
         </div>
       </aside>
 
-      <main className="flex flex-1 flex-col">
+      <main className="flex min-w-0 flex-1 flex-col">
+        {/* 移动端顶栏：汉堡开抽屉 + 项目名 + 当前模型 */}
+        <div className="flex items-center gap-3 border-b border-border px-3 py-2 md:hidden">
+          <button aria-label="打开会话列表" onClick={() => setSidebarOpen(true)}
+            className="rounded-md border border-border px-2 py-1 text-sm transition-colors duration-150 hover:bg-card-hover">☰</button>
+          <Link href="/projects" className="truncate text-sm font-medium transition-colors duration-150 hover:text-accent">← {props.projectName}</Link>
+          <span className="ml-auto truncate text-xs text-muted">{props.modelName ?? '未配置模型'}</span>
+        </div>
         <div className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-3xl px-6 py-8">
+          <div className="mx-auto max-w-3xl px-3 py-4 md:px-6 md:py-8">
             {messages.length === 0 && (
               <p className="mt-24 text-center text-sm text-muted">上传数据文件或直接输入分析需求</p>
             )}
             {messages.map((m) => (
-              <div key={m.id} className="mb-6">
+              <div key={m.id} className="mb-6 min-w-0">
                 {m.role === 'user' ? (
                   <div className="flex justify-end">
-                    <div className="max-w-[85%] rounded-lg bg-foreground px-4 py-2 text-left text-sm text-background">
+                    <div className="max-w-[85%] min-w-0 rounded-lg bg-foreground px-4 py-2 text-left text-sm text-background sm:max-w-[75%]">
                       <MessageParts parts={m.parts} />
                     </div>
                   </div>
                 ) : (
-                  <div>
+                  <div className="min-w-0">
                     <div className="mb-1 text-xs uppercase tracking-wide text-muted">{m.role}</div>
                     <MessageParts parts={m.parts} />
                   </div>
@@ -171,7 +186,7 @@ export default function ChatClient(props: {
             <div ref={bottomRef} />
           </div>
         </div>
-        <div className="border-t border-border p-4">
+        <div className="border-t border-border p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:p-4">
           <form className="mx-auto flex max-w-3xl flex-col gap-2"
             onSubmit={(e) => {
               e.preventDefault();
@@ -190,15 +205,15 @@ export default function ChatClient(props: {
             )}
             <div className="flex gap-2">
             <input name="text"
-              className="flex-1 rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+              className="min-w-0 flex-1 rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               placeholder={convId ? '输入分析需求…' : '先点击「新对话」'} autoFocus />
             <input ref={fileRef} type="file" hidden
               onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
             <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()}
-              className="rounded-md border border-border px-3 text-sm text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground">{uploading ? '…' : '上传'}</button>
+              className="shrink-0 rounded-md border border-border px-2.5 text-sm text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground md:px-3">{uploading ? '…' : '上传'}</button>
             {status === 'streaming'
-              ? <button type="button" onClick={stop} className="rounded-md bg-danger px-4 text-sm text-white transition-colors duration-150 hover:bg-danger/90">停止</button>
-              : <button className="rounded-md bg-accent px-4 text-sm text-white transition-colors duration-150 hover:bg-accent-hover">发送</button>}
+              ? <button type="button" onClick={stop} className="shrink-0 rounded-md bg-danger px-3 text-sm text-white transition-colors duration-150 hover:bg-danger/90 md:px-4">停止</button>
+              : <button className="shrink-0 rounded-md bg-accent px-3 text-sm text-white transition-colors duration-150 hover:bg-accent-hover md:px-4">发送</button>}
             </div>
           </form>
         </div>

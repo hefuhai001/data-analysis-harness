@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm';
 
 export default function Markdown({ children }: { children: string }) {
   return (
-    <div className="text-sm leading-relaxed">
+    <div className="min-w-0 break-words text-sm leading-relaxed">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -47,7 +47,7 @@ export default function Markdown({ children }: { children: string }) {
           img: ({ src, alt }) => (
             <span className="my-2 block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} className="max-h-96 rounded-md border border-border" loading="lazy" />
+              <img src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} className="max-h-96 w-full max-w-full rounded-md border border-border object-contain" loading="lazy" />
               {typeof src === 'string' && (
                 <a href={src} download className="mt-1 inline-block text-xs text-accent hover:underline">
                   ⬇ 下载 {alt || '图片'}
