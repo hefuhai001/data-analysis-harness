@@ -172,9 +172,9 @@ export default function ChatClient(props: {
       <main className="flex min-w-0 flex-1 flex-col">
         {/* 移动端顶栏：汉堡开会话抽屉 + 项目名 + 当前模型 + 项目文件入口（<lg 显示） */}
         <div className="flex items-center gap-3 border-b border-border px-3 py-2 lg:hidden">
+          <Link href="/projects" className="truncate text-sm font-medium transition-colors duration-150 hover:text-accent">← {props.projectName}</Link>
           <button aria-label="打开会话列表" onClick={() => setSidebarOpen(true)}
             className="rounded-md border border-border px-2 py-1 text-sm transition-colors duration-150 hover:bg-card-hover md:hidden">☰</button>
-          <Link href="/projects" className="truncate text-sm font-medium transition-colors duration-150 hover:text-accent">← {props.projectName}</Link>
           <span className="ml-auto hidden truncate text-xs text-muted sm:inline">{props.modelName ?? '未配置模型'}</span>
           <button aria-label="项目文件" onClick={() => setFilesOpen(true)}
             className="rounded-md border border-border px-2 py-1 text-sm transition-colors duration-150 hover:bg-card-hover">📁</button>
