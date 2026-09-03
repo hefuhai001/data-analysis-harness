@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';
 import LogoutButton from '@/components/LogoutButton';
-import AdminNav from '@/components/AdminNav';
+import AdminHeader from '@/components/AdminHeader';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
@@ -14,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-6 text-sm">
           <span className="font-semibold tracking-tight">管理后台</span>
-          <AdminNav />
+          <AdminHeader />
           <div className="ml-auto flex items-center gap-5">
             <Link href="/" className="text-muted transition-colors duration-150 hover:text-foreground">← 返回聊天</Link>
             <LogoutButton className="text-muted transition-colors duration-150 hover:text-danger" />

@@ -4,7 +4,7 @@
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 
-export default function AdminNav() {
+export default function AdminHeader() {
   const pathname = usePathname() ?? '';
   const nav = [
     { href: '/admin', label: '模型', match: (p: string) => p === '/admin' },

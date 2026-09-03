@@ -7,6 +7,8 @@ import LogoutButton from './LogoutButton';
 
 export default function AppHeader({ email, role }: { email: string; role: string }) {
   const pathname = usePathname() ?? '';
+  // 项目详情/聊天页是全屏界面（自带抽屉/侧栏/顶栏），隐藏统一的顶部导航条
+  if (/^\/projects\/\d+/.test(pathname)) return null;
   const nav = [
     { href: '/projects', label: '项目', active: pathname === '/projects' || pathname.startsWith('/projects/') },
     { href: '/resources', label: '资源中心', active: pathname.startsWith('/resources') },
