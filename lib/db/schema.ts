@@ -37,6 +37,17 @@ export const settings = mysqlTable('settings', {
   value: text('value').notNull(),
 });
 
+export const skills = mysqlTable('skills', {
+  id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+  name: varchar('name', { length: 64 }).notNull().unique(),
+  description: varchar('description', { length: 512 }).notNull(),
+  content: text('content').notNull(),
+  scripts: json('scripts').notNull(),
+  enabled: boolean('enabled').notNull().default(true),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
 export const conversations = mysqlTable('conversations', {
   id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
   userId: bigint('user_id', { mode: 'number' }).notNull(),

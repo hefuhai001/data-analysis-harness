@@ -4,14 +4,16 @@
 import type { ToolContext } from './types';
 import { subagentTools } from './subagent';
 import { taskTool } from './task';
+import { loadSkillTool } from './use-skill';
 
 export { subagentTools };
 
-// 主代理 = 子代理工具 + task 派发
+// 主代理 = 子代理工具 + task 派发 + use_skill 加载
 export function mainTools(ctx: ToolContext) {
   return {
     ...subagentTools(ctx),
     task: taskTool(ctx),
+    use_skill: loadSkillTool(ctx),
   };
 }
 

@@ -5,6 +5,7 @@ import type { LanguageModel } from 'ai';
 import { db } from '@/lib/db';
 import { models } from '@/lib/db/schema';
 import { getSetting } from '@/lib/settings';
+import { listEnabledSkills } from '@/lib/skills';
 
 export type ModelRow = typeof models.$inferSelect;
 
@@ -26,6 +27,22 @@ Python 侧已预装 pandas/numpy/pyarrow/scipy/sklearn/statsmodels/matplotlib/se
 生成文件（图片/PDF/CSV 等）后，必须在回复中用 Markdown 链接/图片语法给出下载入口，格式为 /api/files/${projectId}/<容器内 /data 下的相对路径>（${projectId} 是当前项目 ID，必须带上）。
 例如文件保存在 /data/figures/histograms_total.png，就输出：![histograms_total.png](/api/files/${projectId}/figures/histograms_total.png)。
 图片用 ![文件名](链接) 语法（用户可直接预览和下载），其他文件用 [文件名](链接) 链接，每个生成物都要列出。`;
+}
+
+/** 主代理系统提示词 + 启用中的 skill 清单（渐进式披露：只注入 name+description） */
+export async function mainSystemWithSkills(projectId: number): Promise<string> {
+  let section = '';
+  try {
+    const list = await listEnabledSkills();
+    if (list.length > 0) {
+      section = `\n\n## 可用 Skills\n以下 skill 与特定任务领域相关，若当前任务命中其中描述，必须先调用 use_skill 工具（参数 name）获取完整说明与脚本，再按说明执行：\n${list
+        .map((s) => `- ${s.name}：${s.description}`)
+        .join('\n')}`;
+    }
+  } catch (e) {
+    console.error('[skills]', e);
+  }
+  return mainSystem(projectId) + section;
 }
 
 export const SUB_SYSTEM = `你是被主代理派发的子代理，专注完成单一任务后汇报结果。可用工具：

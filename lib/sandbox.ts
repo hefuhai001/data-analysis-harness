@@ -161,6 +161,23 @@ export async function runCommand(ctx: SandboxCtx, command: string, timeoutSecond
   });
 }
 
+/** 将 skill 脚本写入用户沙箱容器 /data/.skills/<name>/（base64 传输避免转义问题），返回容器内目录路径 */
+export async function writeSkillFiles(ctx: SandboxCtx, skillName: string, scripts: Record<string, string>): Promise<string> {
+  const dir = `/data/.skills/${skillName}`;
+  const files = Object.entries(scripts ?? {});
+  if (files.length === 0) return dir;
+  const cmds = [`mkdir -p '${dir}'`];
+  for (const [file, content] of files) {
+    // 文件名只允许字母数字/连字符/下划线/点，防止路径穿越
+    if (!/^[\w.-]+$/.test(file) || file.includes('..')) throw new Error(`非法的脚本文件名：${file}`);
+    const b64 = Buffer.from(content, 'utf8').toString('base64');
+    cmds.push(`echo '${b64}' | base64 -d > '${dir}/${file}'`);
+  }
+  const r = await runCommand(ctx, cmds.join(' && '), 30);
+  if (r.exitCode !== 0) throw new Error(`skill 脚本写入失败：${r.output}`);
+  return dir;
+}
+
 let reaperStarted = false;
 export function startIdleReaper() {
   if (reaperStarted) return;

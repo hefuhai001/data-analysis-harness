@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { conversations, messages as messagesTable } from '@/lib/db/schema';
 import { getUser, unauthorized } from '@/lib/auth';
-import { buildModel, getEnabledModel, mainSystem } from '@/lib/agent';
+import { buildModel, getEnabledModel, mainSystemWithSkills } from '@/lib/agent';
 import { mainTools, type ToolContext } from '@/lib/tools';
 import { InsufficientBalanceError, settleUsage } from '@/lib/billing';
 
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   try {
     const result = streamText({
       model: buildModel(model),
-      system: mainSystem(conv.projectId ?? 0),
+      system: await mainSystemWithSkills(conv.projectId ?? 0),
       messages: await convertToModelMessages(messages),
       tools: mainTools(ctx),
       stopWhen: stepCountIs(25),
