@@ -27,8 +27,8 @@ export default function AdminSidebar({ email, role }: { email: string; role: str
   ];
 
   const linkCls = (active: boolean) =>
-    `rounded-md px-3 py-2 text-sm transition-colors duration-150 ${active
-      ? 'bg-card-hover font-medium text-foreground'
+    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${active
+      ? 'bg-accent-soft font-medium text-accent'
       : 'text-muted hover:bg-card-hover hover:text-foreground'}`;
 
   return (
@@ -63,12 +63,20 @@ export default function AdminSidebar({ email, role }: { email: string; role: str
           </div>
         </nav>
 
-        <div className="border-t border-border p-3 text-xs text-muted">
-          <p className="truncate">{email}</p>
-          <p>角色：{role}</p>
-          <div className="mt-2 flex flex-col gap-1">
-            <Link href="/projects" className="transition-colors duration-150 hover:text-foreground">← 返回项目</Link>
-            <LogoutButton className="text-left transition-colors duration-150 hover:text-danger" />
+        <div className="border-t border-border p-3">
+          {/* 返回前台：与主导航项相同样式 */}
+          <Link href="/projects" onClick={() => setOpen(false)} className={linkCls(false)}>
+            ← 返回前台
+          </Link>
+          <div className="mt-2 flex items-center justify-between gap-2 px-1">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium" title={email}>{email}</p>
+              <p className="text-xs text-muted">角色：{role}</p>
+            </div>
+            <ThemeToggle />
+          </div>
+          <div className="mt-2 px-1">
+            <LogoutButton className="text-xs transition-colors duration-150 hover:text-danger" />
           </div>
         </div>
       </aside>
