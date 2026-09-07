@@ -11,13 +11,13 @@ import remarkGfm from 'remark-gfm';
 
 export default function Markdown({ children }: { children: string }) {
   return (
-    <div className="min-w-0 break-words text-sm leading-relaxed">
+    <div className="min-w-0 break-words text-[15px] leading-relaxed">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          h1: (p) => <h1 className="mt-4 mb-2 border-b border-border pb-1 text-lg font-semibold tracking-tight" {...p} />,
-          h2: (p) => <h2 className="mt-4 mb-2 text-base font-semibold tracking-tight" {...p} />,
-          h3: (p) => <h3 className="mt-3 mb-1 text-sm font-semibold" {...p} />,
+          h1: (p) => <h1 className="mt-4 mb-2 border-b border-border pb-1 text-xl font-semibold tracking-tight" {...p} />,
+          h2: (p) => <h2 className="mt-4 mb-2 text-lg font-semibold tracking-tight" {...p} />,
+          h3: (p) => <h3 className="mt-3 mb-1 text-base font-semibold" {...p} />,
           p: (p) => <p className="my-2 whitespace-pre-wrap" {...p} />,
           ul: (p) => <ul className="my-2 list-disc pl-5" {...p} />,
           ol: (p) => <ol className="my-2 list-decimal pl-5" {...p} />,
@@ -27,7 +27,7 @@ export default function Markdown({ children }: { children: string }) {
           hr: () => <hr className="my-3 border-border" />,
           table: (p) => (
             <div className="my-2 overflow-x-auto rounded-md border border-border">
-              <table className="w-full text-xs" {...p} />
+              <table className="w-full text-[13px]" {...p} />
             </div>
           ),
           thead: (p) => <thead className="bg-card-hover" {...p} />,
@@ -37,13 +37,13 @@ export default function Markdown({ children }: { children: string }) {
             const isBlock = /language-/.test(className ?? '');
             if (isBlock) {
               return (
-                <code className="block max-h-96 overflow-auto rounded-md border border-border bg-card p-3 font-mono text-xs" {...rest}>
+                <code className="block max-h-96 overflow-auto rounded-md border border-border bg-card p-3 font-mono text-[13px]" {...rest}>
                   {children}
                 </code>
               );
             }
             return (
-              <code className="rounded border border-border bg-card px-1 py-0.5 font-mono text-xs" {...rest}>
+              <code className="rounded border border-border bg-card px-1 py-0.5 font-mono text-[13px]" {...rest}>
                 {children}
               </code>
             );
