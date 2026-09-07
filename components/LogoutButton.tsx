@@ -1,6 +1,6 @@
 /**
  * 作用：退出登录按钮，清除会话 Cookie 后跳转登录页。
- * 位置：AppHeader.tsx、AdminHeader 所在的管理端布局。
+ * 位置：AppHeader.tsx、AdminSidebar.tsx。
  * 输入：props { className? }。
  * 输出：按钮 JSX；点击调用 POST /api/auth/logout 后 router.push('/login')。
  */
