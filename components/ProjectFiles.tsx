@@ -14,19 +14,38 @@ import {
   ChevronDown,
   ChevronRight,
   Container,
+  Cpu,
   Download,
   File as FileIcon,
   FileImage,
   Folder,
+  HardDrive,
+  Image as ImageIcon,
   List,
   Loader2,
   RefreshCw,
+  Server,
   Trash2,
   X,
 } from 'lucide-react';
 import ImageLightbox from './ImageLightbox';
 
 interface ResourceFile { path: string; size: number; mtime: string; }
+/** 与 lib/sandbox.getSandboxInfo 返回结构对应 */
+interface SandboxInfo {
+  exists: boolean;
+  running: boolean;
+  id?: string;
+  name?: string;
+  image?: string;
+  status?: string;
+  createdAt?: string;
+  startedAt?: string;
+  memoryLimitBytes?: number;
+  cpuLimit?: number;
+  dataBind?: string;
+  error?: string;
+}
 interface Props {
   projectId: number;
   /** 外部信号（如上传完成/流式结束）变化时自动刷新 */
@@ -223,6 +242,101 @@ function FileTree({ projectId, files, onPreview }: {
   );
 }
 
+/* ------------------------------------------------------------
+   容器详情：展示沙箱容器基本信息
+   ------------------------------------------------------------ */
+function formatBytes(n?: number): string {
+  if (!n) return '—';
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(0)} MB`;
+  return `${(n / 1024 / 1024 / 1024).toFixed(1)} GB`;
+}
+
+function InfoRow({ icon: Icon, label, children }: {
+  icon: typeof Server;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-card-hover">
+      <Icon size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-muted" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] text-muted">{label}</p>
+        <div className="mt-0.5 min-w-0 break-all text-xs">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function ContainerInfo({ projectId }: { projectId: number }) {
+  const [info, setInfo] = useState<SandboxInfo | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setErr('');
+    try {
+      const res = await fetch(`/api/sandbox?projectId=${projectId}`);
+      const data = await res.json();
+      if (res.ok) setInfo(data);
+      else setErr(data.error ?? '加载失败');
+    } catch {
+      setErr('加载失败');
+    }
+    setLoading(false);
+  }, [projectId]);
+
+  // 首次进入 tab 时加载
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
+  useEffect(() => { load(); }, [load]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted">
+        <Loader2 size={14} strokeWidth={1.8} className="animate-spin" aria-hidden /> 加载中…
+      </div>
+    );
+  }
+  if (err) return <p className="px-3 py-6 text-center text-xs text-danger">{err}</p>;
+  if (!info?.exists) {
+    return (
+      <p className="px-3 py-10 text-center text-xs leading-relaxed text-muted">
+        沙箱容器尚未创建
+        <br />首次执行命令或对话时会自动创建
+      </p>
+    );
+  }
+
+  return (
+    <div className="divide-y divide-border py-1">
+      <InfoRow icon={Server} label="状态">
+        <span className={`inline-flex items-center gap-1.5 ${info.running ? 'text-success' : 'text-muted'}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${info.running ? 'animate-pulse bg-success' : 'bg-muted'}`} aria-hidden />
+          {info.running ? '运行中' : '已停止'}
+        </span>
+      </InfoRow>
+      <InfoRow icon={Container} label="容器">{info.name ?? '—'}</InfoRow>
+      <InfoRow icon={Cpu} label="容器 ID">
+        <span className="font-mono">{info.id}</span>
+      </InfoRow>
+      <InfoRow icon={ImageIcon} label="镜像">
+        <span className="font-mono">{info.image}</span>
+      </InfoRow>
+      <InfoRow icon={HardDrive} label="内存上限">{formatBytes(info.memoryLimitBytes)}</InfoRow>
+      <InfoRow icon={Cpu} label="CPU 上限">
+        {info.cpuLimit ? `${info.cpuLimit / 1e9} 核` : '—'}
+      </InfoRow>
+      <InfoRow icon={Folder} label="数据卷挂载">
+        <span className="font-mono">{info.dataBind ?? '—'}</span>
+      </InfoRow>
+      <InfoRow icon={Container} label="创建时间">
+        {info.createdAt ? new Date(info.createdAt).toLocaleString() : '—'}
+      </InfoRow>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------ */
 
 export default function ProjectFiles({ projectId, signal = 0, onClose }: Props) {
@@ -263,10 +377,10 @@ export default function ProjectFiles({ projectId, signal = 0, onClose }: Props) 
   const uploads = files.filter((f) => UPLOAD_PREFIX.test(f.path));
   const outputs = files.filter((f) => !UPLOAD_PREFIX.test(f.path));
 
-  const tabs: { key: Tab; icon: typeof List; title: string; disabled?: boolean }[] = [
+  const tabs: { key: Tab; icon: typeof List; title: string }[] = [
     { key: 'list', icon: List, title: '文件列表' },
     { key: 'tree', icon: Folder, title: '文件树' },
-    { key: 'container', icon: Container, title: '容器详情（即将上线）', disabled: true },
+    { key: 'container', icon: Container, title: '容器详情' },
   ];
 
   return (
@@ -293,17 +407,14 @@ export default function ProjectFiles({ projectId, signal = 0, onClose }: Props) 
           {tabs.map((t) => (
             <button
               key={t.key}
-              disabled={t.disabled}
               onClick={() => setTab(t.key)}
               title={t.title}
               aria-label={t.title}
               aria-selected={tab === t.key}
               className={`flex flex-1 items-center justify-center rounded-md py-1.5 transition-colors duration-150 ${
-                t.disabled
-                  ? 'cursor-not-allowed text-muted/50'
-                  : tab === t.key
-                    ? 'bg-card text-accent shadow-xs'
-                    : 'text-muted hover:text-foreground'
+                tab === t.key
+                  ? 'bg-card text-accent shadow-xs'
+                  : 'text-muted hover:text-foreground'
               }`}>
               <t.icon size={15} strokeWidth={1.8} aria-hidden />
             </button>
@@ -318,7 +429,7 @@ export default function ProjectFiles({ projectId, signal = 0, onClose }: Props) 
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-2">
         {tab === 'container' ? (
-          <p className="px-3 py-10 text-center text-xs text-muted">容器详情即将上线，敬请期待</p>
+          <ContainerInfo projectId={projectId} />
         ) : files.length === 0 ? (
           <p className="px-3 py-10 text-center text-xs text-muted">
             {loading ? '加载中…' : '暂无文件，上传数据或让 Agent 生成结果后会自动出现在这里'}

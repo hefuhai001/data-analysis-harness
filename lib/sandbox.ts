@@ -184,6 +184,47 @@ export async function writeSkillFiles(ctx: SandboxCtx, skillName: string, script
   return dir;
 }
 
+export interface SandboxInfo {
+  exists: boolean;
+  running: boolean;
+  id?: string;
+  name?: string;
+  image?: string;
+  status?: string;
+  createdAt?: string;
+  startedAt?: string;
+  memoryLimitBytes?: number;
+  cpuLimit?: number;
+  dataBind?: string;
+  error?: string;
+}
+
+/** 查询项目沙箱容器的基本信息（不存在时 exists=false，不自动创建容器） */
+export async function getSandboxInfo(ctx: SandboxCtx): Promise<SandboxInfo> {
+  try {
+    const name = containerName(ctx);
+    const containers = await docker.listContainers({ all: true });
+    const found = containers.find((x) => x.Names.includes(`/${name}`));
+    if (!found) return { exists: false, running: false };
+    const info = await docker.getContainer(found.Id).inspect();
+    return {
+      exists: true,
+      running: Boolean(info.State.Running),
+      id: info.Id.slice(0, 12),
+      name,
+      image: info.Config.Image,
+      status: info.State.Status,
+      createdAt: info.Created,
+      startedAt: info.State.StartedAt,
+      memoryLimitBytes: info.HostConfig.Memory,
+      cpuLimit: info.HostConfig.NanoCpus,
+      dataBind: info.HostConfig.Binds?.[0],
+    };
+  } catch (e) {
+    return { exists: false, running: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 let reaperStarted = false;
 export function startIdleReaper() {
   if (reaperStarted) return;
