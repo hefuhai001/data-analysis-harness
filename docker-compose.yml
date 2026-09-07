@@ -1,82 +1,62 @@
-# Docker Compose 编排文件：定义 MySQL、DinD（沙箱 Docker 守护进程）与应用等服务。
+# Docker Compose 编排文件：沙箱容器直接运行在宿主机 Docker（tcp://2375）上，无 Docker-in-Docker。
+#
+# 前置要求：
+# 1. 宿主机 Docker 以 tcp://2375 暴露（如 daemon.json 配置 "hosts" 或 systemd 覆盖 -H tcp://0.0.0.0:2375）
+# 2. 宿主机上已构建沙箱镜像：bash docker/build.sh（或 docker build -t agent-sandbox:latest ./docker）
+#
+# 配置唯一来源：项目根目录的 .env.local（与本地 pnpm dev 共用同一份，无需再维护 .env）
+#   必填：DB_HOST / DB_USER / DB_PASSWORD
+#   可选：DB_PORT（默认 3306）/ DB_NAME（默认 simple_agent）
+#         AUTH_SECRET / ADMIN_EMAIL / ADMIN_PASSWORD / APP_PORT
+#
+# 说明：
+# - .env.local 中 DB_HOST 若填 127.0.0.1 或 localhost（数据库跑在宿主机），
+#   容器内会自动改写为 host.docker.internal，Linux 宿主机通过 host-gateway 映射同样生效。
+# - .env.local 中 DOCKER_HOST 会被容器内覆盖为 tcp://host.docker.internal:2375。
+# - 应用启动时自动执行 drizzle-kit push 同步表结构（含重试等待，数据库短暂未就绪也不会挂）。
 name: simple-agent
 
 services:
-  mysql:
-    image: mysql:8.4
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-simpleagent123}
-      MYSQL_DATABASE: simple_agent
-    volumes:
-      - mysql-data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-      start_period: 30s
-
-  # Docker-in-Docker：应用通过 tcp://dind:2375 在这里创建用户沙箱容器，
-  # sandbox-data 卷同时挂在 dind 与 app 的 /data，保证 bind mount 路径两侧一致
-  dind:
-    image: docker:27-dind
-    restart: unless-stopped
-    privileged: true
-    command: ["--host=unix:///var/run/docker.sock", "--host=tcp://0.0.0.0:2375"]
-    environment:
-      DOCKER_TLS_CERTDIR: ""
-    volumes:
-      - dind-data:/var/lib/docker
-      - sandbox-data:/data
-    healthcheck:
-      test: ["CMD", "docker", "info"]
-      interval: 5s
-      timeout: 10s
-      retries: 40
-      start_period: 10s
-
-  # 一次性任务：把 agent-sandbox:latest 构建进 dind 守护进程（有缓存，很快）
-  sandbox-build:
-    image: docker:27-cli
-    restart: "no"
-    depends_on:
-      dind:
-        condition: service_healthy
-    environment:
-      DOCKER_HOST: tcp://dind:2375
-    volumes:
-      - ./docker:/context:ro
-    command: ["build", "-t", "agent-sandbox:latest", "/context"]
-
   app:
     build: .
     restart: unless-stopped
-    depends_on:
-      mysql:
-        condition: service_healthy
-      dind:
-        condition: service_healthy
-      sandbox-build:
-        condition: service_completed_successfully
+    # 配置全部来自 .env.local（与本地开发共用一份，避免 .env / .env.local 重复维护）
+    env_file:
+      - .env.local
     environment:
-      DB_HOST: mysql
-      DB_PORT: "3306"
-      DB_USER: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-simpleagent123}
-      DB_NAME: simple_agent
-      AUTH_SECRET: ${AUTH_SECRET:-please-change-this-to-a-long-random-string}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
       DATA_DIR: /data
-      DOCKER_HOST: tcp://dind:2375
+      # 直连宿主机 Docker（.env.local 里的 DOCKER_HOST 在此处被覆盖）
+      DOCKER_HOST: tcp://host.docker.internal:2375
+      # 沙箱与 app 容器共享此 named volume（不依赖宿主机文件路径）
+      SANDBOX_VOLUME: sandbox-data
+    extra_hosts:
+      # Linux 宿主机上让 host.docker.internal 指向宿主机（Docker Desktop 原生支持）
+      - "host.docker.internal:host-gateway"
     volumes:
       - sandbox-data:/data
     ports:
       - "${APP_PORT:-3000}:3000"
-    command: ["sh", "-c", "pnpm exec drizzle-kit push --force && pnpm start"]
+    # 启动前：校验必填项 → 本机地址改写为 host.docker.internal → 同步表结构（带重试）→ 启动
+    command:
+      - sh
+      - -c
+      - |
+        : "$${DB_HOST:?请在 .env.local 中配置 DB_HOST}"
+        : "$${DB_USER:?请在 .env.local 中配置 DB_USER}"
+        : "$${DB_PASSWORD:?请在 .env.local 中配置 DB_PASSWORD}"
+        case "$$DB_HOST" in
+          127.0.0.1|localhost|::1)
+            echo "DB_HOST=$$DB_HOST 指向本机，容器内改写为 host.docker.internal"
+            export DB_HOST=host.docker.internal ;;
+        esac
+        n=0
+        until pnpm exec drizzle-kit push --force; do
+          n=$$((n+1))
+          if [ $$n -ge 30 ]; then echo '数据库连接失败，请检查 .env.local 中 DB_HOST/DB_USER/DB_PASSWORD 配置'; exit 1; fi
+          echo "等待数据库可用...($$n/30)"
+          sleep 3
+        done
+        pnpm start
 
 volumes:
-  mysql-data:
-  dind-data:
   sandbox-data:

@@ -83,6 +83,19 @@ function enqueue<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
+/**
+ * 沙箱 /data 挂载配置：
+ * - 设置了 SANDBOX_VOLUME（compose 部署场景）：与 app 容器共享同名 named volume，
+ *   不依赖宿主机文件路径，对宿主机 dockerd 全局有效
+ * - 未设置（本地 pnpm dev 直连宿主机 Docker）：按 DATA_DIR 换算 bind 路径
+ *   （Windows/WSL 场景自动转换为 /mnt/<drive> 形式）
+ */
+function dataBinds(ctx: SandboxCtx): string[] {
+  const vol = process.env.SANDBOX_VOLUME;
+  if (vol) return [`${vol}:/data:rw`];
+  return [`${dataDir(ctx)}:/data:rw`];
+}
+
 async function ensureContainer(ctx: SandboxCtx) {
   const name = containerName(ctx);
   const containers = await docker.listContainers({ all: true });
@@ -101,7 +114,7 @@ async function ensureContainer(ctx: SandboxCtx) {
         HostConfig: {
           Memory: 2 * 1024 * 1024 * 1024,
           NanoCpus: 1e9,
-          Binds: [`${dataDir(ctx)}:/data:rw`],
+          Binds: dataBinds(ctx),
         },
         WorkingDir: '/data',
       });
