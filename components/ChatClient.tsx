@@ -12,7 +12,7 @@ import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, FolderOpen, Paperclip, Plus, Send, Square, Trash2 } from 'lucide-react';
+import { ArrowUp, ChevronLeft, FolderOpen, Loader2, Paperclip, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
 import MessageParts from '@/components/MessageParts';
 import ProjectFiles from '@/components/ProjectFiles';
 
@@ -242,8 +242,8 @@ export default function ChatClient(props: {
             <div ref={bottomRef} />
           </div>
         </div>
-        <div className="border-t border-border p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:p-4">
-          <form className="mx-auto flex max-w-3xl flex-col gap-2"
+        <div className="p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:p-4">
+          <form className="mx-auto max-w-3xl"
             onSubmit={async (e) => {
               e.preventDefault();
               const input = (e.currentTarget.elements.namedItem('text') as HTMLInputElement);
@@ -257,32 +257,47 @@ export default function ChatClient(props: {
               sendWithUploads(text);
               input.value = '';
             }}>
-            {uploaded.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span>已上传（发送下一条消息时自动告知 Agent）：</span>
-                {uploaded.map((f) => (
-                  <span key={f} className="rounded-md border border-border bg-card px-2 py-0.5 font-mono">{f}</span>
-                ))}
-              </div>
-            )}
-            <div className="flex gap-2">
-            <input name="text"
-              className="min-w-0 flex-1 rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-              placeholder={convId ? '输入分析需求…' : '输入分析需求，将自动新建对话…'} autoFocus />
-            <input ref={fileRef} type="file" hidden
-              onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-            <button type="button" title="上传数据文件" disabled={uploading} onClick={() => fileRef.current?.click()}
-              className="flex shrink-0 items-center rounded-lg border border-border px-2.5 text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground md:px-3">
-              {uploading ? <span className="animate-pulse text-xs">…</span> : <Paperclip size={16} strokeWidth={1.8} aria-hidden />}
-            </button>
-            {status === 'streaming'
-              ? <button type="button" onClick={stop} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-danger px-3 text-sm text-white transition-colors duration-150 hover:bg-danger/90 md:px-4">
-                  <Square size={14} strokeWidth={2} aria-hidden />停止
+            {/* 输入卡片：圆角大卡 + 无边框输入 + 底部工具行 */}
+            <div className="rounded-2xl border border-border bg-card px-4 pb-2.5 pt-3.5 shadow-sm transition-colors duration-150 focus-within:border-accent/60">
+              {uploaded.length > 0 && (
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <span>已上传（发送下一条消息时自动告知 Agent）：</span>
+                  {uploaded.map((f) => (
+                    <span key={f} className="rounded-md border border-border bg-card-hover px-2 py-0.5 font-mono">{f}</span>
+                  ))}
+                </div>
+              )}
+              <input name="text"
+                className="min-w-0 bg-transparent px-0.5 text-[15px] outline-none placeholder:text-muted"
+                placeholder="描述你的分析任务，将自动创建新对话…" autoFocus />
+              <div className="mt-3 flex items-center gap-1.5">
+                {/* 左侧工具：附件 + 模型信息 */}
+                <input ref={fileRef} type="file" hidden
+                  onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+                <button type="button" title="上传数据文件" disabled={uploading} onClick={() => fileRef.current?.click()}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground">
+                  {uploading ? <Loader2 size={16} strokeWidth={1.8} className="animate-spin" aria-hidden /> : <Paperclip size={16} strokeWidth={1.8} aria-hidden />}
                 </button>
-              : <button className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm text-white transition-colors duration-150 hover:bg-accent-hover md:px-4">
-                  <Send size={14} strokeWidth={2} aria-hidden />发送
-                </button>}
+                <span className="badge max-w-48 truncate" title={props.modelName ?? '未配置模型'}>
+                  <Sparkles size={12} strokeWidth={1.8} aria-hidden />
+                  {props.modelName ?? '未配置模型'}
+                </span>
+
+                {/* 右侧：圆形发送/停止按钮 */}
+                <div className="ml-auto flex items-center">
+                  {status === 'streaming'
+                    ? <button type="button" title="停止" onClick={stop}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger text-white transition-colors duration-150 hover:bg-danger/90">
+                        <Square size={15} strokeWidth={2} aria-hidden />
+                      </button>
+                    : <button title="发送" aria-label="发送"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-colors duration-150 hover:bg-accent-hover">
+                        <ArrowUp size={17} strokeWidth={2.2} aria-hidden />
+                      </button>}
+                </div>
+              </div>
             </div>
+            <p className="mt-2 text-center text-xs text-muted">Simple Agent 也可能会出错，请仔细核对分析结论</p>
           </form>
         </div>
       </main>
