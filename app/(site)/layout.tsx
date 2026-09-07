@@ -12,9 +12,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const user = await getUser();
   if (!user) redirect('/login');
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground md:flex-row">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground md:h-dvh md:flex-row md:overflow-hidden">
       <SiteSidebar email={user.email} role={user.role} />
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="min-w-0 flex-1 md:h-dvh md:overflow-y-auto">{children}</main>
     </div>
   );
 }
