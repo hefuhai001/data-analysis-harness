@@ -33,7 +33,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <form onSubmit={submit} className="reveal flex w-full flex-col gap-4" style={{ animationDelay: '140ms' }}>
+    <form onSubmit={submit} className="flex w-full flex-col gap-3">
       <div>
         <label htmlFor="email" className="label">邮箱</label>
         <input id="email" className="input" placeholder="you@company.com" type="email"
@@ -46,7 +46,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       </div>
       {error && <p className="text-sm text-danger">{error}</p>}
       <button disabled={loading}
-        className="btn btn-primary mt-2 w-full py-2.5 font-medium">
+        className="btn btn-primary mt-1 w-full py-2 font-medium">
         {loading ? '请稍候…' : mode === 'login' ? '登 录' : '注 册'}
       </button>
       <p className="text-center text-sm text-muted">
@@ -55,7 +55,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           {mode === 'login' ? '免费注册' : '直接登录'}
         </Link>
       </p>
-      <p className="mt-2 text-center text-xs leading-relaxed text-muted">
+      <p className="mt-1 text-center text-xs leading-relaxed text-muted">
         注册即表示同意<a className="link" href="#">服务条款</a>与<a className="link" href="#">隐私政策</a>
       </p>
     </form>
