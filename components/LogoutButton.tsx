@@ -17,7 +17,7 @@ export default function LogoutButton({ className = '' }: { className?: string })
         await fetch('/api/auth/logout', { method: 'POST' });
         router.push('/login');
       }}
-      className={`inline-flex items-center gap-1.5 ${className || 'transition-colors duration-150 hover:text-danger'}`}
+      className={`inline-flex cursor-pointer items-center gap-1.5 ${className || 'transition-colors duration-150 hover:text-danger'}`}
     >
       <LogOut size={14} strokeWidth={1.8} aria-hidden />
       退出

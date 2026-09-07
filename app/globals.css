@@ -150,6 +150,11 @@
     outline-offset: 2px;
   }
 
+  /* 恢复按钮手型：Tailwind v4 preflight 默认将 button 置为 cursor: default */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
   ::selection {
     background: var(--accent-soft);
   }

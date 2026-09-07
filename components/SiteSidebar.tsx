@@ -12,8 +12,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { FolderKanban, Database, ReceiptText, ShieldCheck } from 'lucide-react';
 import Logo from './Logo';
-import ThemeToggle from './ThemeToggle';
-import LogoutButton from './LogoutButton';
+import UserMenu from './UserMenu';
 
 export default function SiteSidebar({ email, role }: { email: string; role: string }) {
   const pathname = usePathname() ?? '';
@@ -75,18 +74,7 @@ export default function SiteSidebar({ email, role }: { email: string; role: stri
               管理后台
             </Link>
           )}
-          <div className="flex items-center justify-between gap-2 px-1">
-            <div className="min-w-0">
-              <p className="truncate text-xs font-medium" title={email}>{email}</p>
-              <p className="text-xs text-muted">角色：{role}</p>
-            </div>
-            <ThemeToggle />
-          </div>
-          <div className="mt-2 flex items-center justify-between px-1">
-            <LogoutButton className="text-xs transition-colors duration-150 hover:text-danger" />
-            <Link href="/login" className="text-xs text-muted transition-colors duration-150 hover:text-foreground md:hidden"
-              onClick={() => setOpen(false)}>登录页 →</Link>
-          </div>
+          <UserMenu email={email} role={role} />
         </div>
       </aside>
     </>

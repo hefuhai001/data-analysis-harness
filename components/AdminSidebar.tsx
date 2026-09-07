@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { ArrowLeft, Boxes, Cpu, ReceiptText, Settings, Sparkles, Users } from 'lucide-react';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
-import LogoutButton from './LogoutButton';
+import UserMenu from './UserMenu';
 
 export default function AdminSidebar({ email, role }: { email: string; role: string }) {
   const pathname = usePathname() ?? '';
@@ -71,15 +71,8 @@ export default function AdminSidebar({ email, role }: { email: string; role: str
             <ArrowLeft size={16} strokeWidth={1.8} aria-hidden />
             返回前台
           </Link>
-          <div className="mt-2 flex items-center justify-between gap-2 px-1">
-            <div className="min-w-0">
-              <p className="truncate text-xs font-medium" title={email}>{email}</p>
-              <p className="text-xs text-muted">角色：{role}</p>
-            </div>
-            <ThemeToggle />
-          </div>
-          <div className="mt-2 px-1">
-            <LogoutButton className="text-xs transition-colors duration-150 hover:text-danger" />
+          <div className="mt-1">
+            <UserMenu email={email} role={role} />
           </div>
         </div>
       </aside>
