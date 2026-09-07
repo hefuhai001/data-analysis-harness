@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import ImageLightbox from './ImageLightbox';
 import Pagination from './Pagination';
+import { useConfirm } from './ConfirmProvider';
 
 interface ResourceFile { path: string; size: number; mtime: string; }
 interface ProjectLite { projectId: number; name: string; }
@@ -22,6 +23,7 @@ function formatSize(n: number): string {
 }
 
 export default function ResourceCenter() {
+  const confirm = useConfirm();
   const [projects, setProjects] = useState<ProjectLite[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
@@ -72,7 +74,11 @@ export default function ResourceCenter() {
   }
 
   async function remove(projectId: number, rel: string) {
-    if (!confirm(`确定删除 ${rel} 吗？此操作不可恢复。`)) return;
+    if (!(await confirm({
+      title: `删除文件「${rel.split('/').pop()}」？`,
+      description: '删除后不可恢复。',
+      confirmText: '删除',
+    }))) return;
     const res = await fetch(`/api/resources?path=${encodeURIComponent(`${projectId}/${rel}`)}`, { method: 'DELETE' });
     if (res.ok) {
       setCache((c) => ({

@@ -12,6 +12,7 @@ import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUp, ChevronLeft, FolderOpen, Loader2, Paperclip, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
+import { useConfirm } from '@/components/ConfirmProvider';
 import MessageParts from '@/components/MessageParts';
 import ProjectFiles from '@/components/ProjectFiles';
 
@@ -22,6 +23,7 @@ export default function ChatClient(props: {
   email: string; role: string; balance: string; modelName: string | null;
   projectId: number; projectName: string;
 }) {
+  const confirmDialog = useConfirm();
   const [convs, setConvs] = useState<Conv[]>([]);
   const [convId, setConvId] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -108,7 +110,11 @@ export default function ChatClient(props: {
   useEffect(() => { loadConvs(); }, []);
 
   async function deleteConv(id: number, title: string) {
-    if (!confirm(`确定删除会话「${title}」吗？\n该会话的全部消息将被永久删除，此操作不可恢复。`)) return;
+    if (!(await confirmDialog({
+      title: `删除会话「${title}」？`,
+      description: '该会话的全部消息将被永久删除，此操作不可恢复。',
+      confirmText: '删除',
+    }))) return;
     await fetch(`/api/conversations/${id}`, { method: 'DELETE' });
     setConvs((c) => c.filter((x) => x.id !== id));
     if (convId === id) { selectConv(null); setMessages([]); }

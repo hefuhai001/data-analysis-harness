@@ -9,11 +9,13 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Pagination from './Pagination';
+import { useConfirm } from './ConfirmProvider';
 
 interface Project { id: number; name: string; createdAt: string; }
 
 export default function ProjectsClient() {
   const router = useRouter();
+  const confirm = useConfirm();
   const [projects, setProjects] = useState<Project[]>([]);
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(true);
@@ -77,7 +79,11 @@ export default function ProjectsClient() {
   }
 
   async function remove(p: Project) {
-    if (!confirm(`确定删除项目「${p.name}」吗？\n该项目下的全部会话、沙箱容器与文件将被永久删除。`)) return;
+    if (!(await confirm({
+      title: `删除项目「${p.name}」？`,
+      description: '该项目下的全部会话、沙箱容器与文件将被永久删除，此操作不可恢复。',
+      confirmText: '删除',
+    }))) return;
     const res = await fetch(`/api/projects?id=${p.id}`, { method: 'DELETE' });
     if (res.ok) {
       setMsg('');

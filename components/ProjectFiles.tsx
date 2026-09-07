@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import ImageLightbox from './ImageLightbox';
+import { useConfirm } from './ConfirmProvider';
 
 interface ResourceFile { path: string; size: number; mtime: string; }
 /** 与 lib/sandbox.getSandboxInfo 返回结构对应 */
@@ -340,6 +341,7 @@ function ContainerInfo({ projectId }: { projectId: number }) {
 /* ------------------------------------------------------------ */
 
 export default function ProjectFiles({ projectId, signal = 0, onClose }: Props) {
+  const confirm = useConfirm();
   const [files, setFiles] = useState<ResourceFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
@@ -365,7 +367,11 @@ export default function ProjectFiles({ projectId, signal = 0, onClose }: Props) 
   useEffect(() => { refresh(); }, [refresh, signal]);
 
   async function remove(rel: string) {
-    if (!confirm(`确定删除 ${rel} 吗？此操作不可恢复。`)) return;
+    if (!(await confirm({
+      title: `删除文件「${displayName(rel)}」？`,
+      description: '删除后不可恢复。',
+      confirmText: '删除',
+    }))) return;
     const res = await fetch(`/api/resources?path=${encodeURIComponent(`${projectId}/${rel}`)}`, { method: 'DELETE' });
     if (res.ok) {
       setFiles((fs) => fs.filter((f) => f.path !== rel));
