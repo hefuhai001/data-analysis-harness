@@ -10,6 +10,7 @@
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { FolderKanban, Database, ReceiptText, ShieldCheck } from 'lucide-react';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
 import LogoutButton from './LogoutButton';
@@ -20,9 +21,9 @@ export default function SiteSidebar({ email, role }: { email: string; role: stri
   // 项目详情/聊天页是全屏界面（自带抽屉/侧栏/顶栏），隐藏统一的侧边导航
   if (/^\/projects\/\d+/.test(pathname)) return null;
   const nav = [
-    { href: '/projects', label: '项目', match: (p: string) => p === '/projects' || p.startsWith('/projects/') },
-    { href: '/resources', label: '资源中心', match: (p: string) => p.startsWith('/resources') },
-    { href: '/billing', label: '账单', match: (p: string) => p.startsWith('/billing') },
+    { href: '/projects', label: '项目', icon: FolderKanban, match: (p: string) => p === '/projects' || p.startsWith('/projects/') },
+    { href: '/resources', label: '资源中心', icon: Database, match: (p: string) => p.startsWith('/resources') },
+    { href: '/billing', label: '账单', icon: ReceiptText, match: (p: string) => p.startsWith('/billing') },
   ];
 
   const linkCls = (active: boolean) =>
@@ -56,6 +57,7 @@ export default function SiteSidebar({ email, role }: { email: string; role: stri
           <div className="flex flex-col gap-0.5">
             {nav.map((n) => (
               <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className={linkCls(n.match(pathname))}>
+                <n.icon size={16} strokeWidth={1.8} aria-hidden />
                 {n.label}
               </Link>
             ))}
@@ -69,6 +71,7 @@ export default function SiteSidebar({ email, role }: { email: string; role: stri
               className={`mb-2 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${pathname.startsWith('/admin')
                 ? 'bg-accent-soft font-medium text-accent'
                 : 'text-muted hover:bg-card-hover hover:text-foreground'}`}>
+              <ShieldCheck size={16} strokeWidth={1.8} aria-hidden />
               管理后台
             </Link>
           )}

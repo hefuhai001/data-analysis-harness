@@ -7,6 +7,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { LogOut } from 'lucide-react';
 
 export default function LogoutButton({ className = '' }: { className?: string }) {
   const router = useRouter();
@@ -16,8 +17,9 @@ export default function LogoutButton({ className = '' }: { className?: string })
         await fetch('/api/auth/logout', { method: 'POST' });
         router.push('/login');
       }}
-      className={className || 'transition-colors duration-150 hover:text-danger'}
+      className={`inline-flex items-center gap-1.5 ${className || 'transition-colors duration-150 hover:text-danger'}`}
     >
+      <LogOut size={14} strokeWidth={1.8} aria-hidden />
       退出
     </button>
   );

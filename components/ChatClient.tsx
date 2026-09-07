@@ -12,6 +12,7 @@ import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { ChevronLeft, FolderOpen, Paperclip, Plus, Send, Square, Trash2 } from 'lucide-react';
 import MessageParts from '@/components/MessageParts';
 import ProjectFiles from '@/components/ProjectFiles';
 
@@ -156,18 +157,26 @@ export default function ChatClient(props: {
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col gap-3 border-r border-border bg-background p-3 transition-transform duration-200 md:static md:z-auto md:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center justify-between px-1">
-          <Link href="/projects" className="truncate text-sm font-medium transition-colors duration-150 hover:text-accent">← {props.projectName}</Link>
+          <Link href="/projects" className="flex min-w-0 items-center gap-1 truncate text-sm font-medium transition-colors duration-150 hover:text-accent">
+            <ChevronLeft size={16} strokeWidth={1.8} aria-hidden />
+            {props.projectName}
+          </Link>
         </div>
         <button onClick={newConversation}
-          className="rounded-md bg-accent py-2 text-sm text-white transition-colors duration-150 hover:bg-accent-hover">＋ 新对话</button>
+          className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-sm text-white transition-colors duration-150 hover:bg-accent-hover">
+          <Plus size={15} strokeWidth={2} aria-hidden />
+          新对话
+        </button>
         <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
           {convs.map((c) => (
             <div key={c.id}
               className={`group flex cursor-pointer items-center justify-between rounded-md px-3 py-2 text-sm transition-colors duration-150 hover:bg-card-hover ${c.id === convId ? 'bg-card-hover font-medium' : ''}`}
               onClick={() => openConv(c.id)}>
               <span className="truncate">{c.title}</span>
-              <button className="hidden text-xs text-muted transition-colors duration-150 hover:text-danger group-hover:block"
-                onClick={(e) => { e.stopPropagation(); deleteConv(c.id); }}>删</button>
+              <button aria-label="删除会话" className="hidden text-muted transition-colors duration-150 hover:text-danger group-hover:block"
+                onClick={(e) => { e.stopPropagation(); deleteConv(c.id); }}>
+                <Trash2 size={14} strokeWidth={1.8} />
+              </button>
             </div>
           ))}
         </div>
@@ -189,12 +198,17 @@ export default function ChatClient(props: {
       <main className="flex min-w-0 flex-1 flex-col">
         {/* 移动端顶栏：汉堡开会话抽屉 + 项目名 + 当前模型 + 项目文件入口（<lg 显示） */}
         <div className="flex items-center gap-3 border-b border-border px-3 py-2 lg:hidden">
-          <Link href="/projects" className="truncate text-sm font-medium transition-colors duration-150 hover:text-accent">← {props.projectName}</Link>
+          <Link href="/projects" className="flex min-w-0 items-center gap-1 truncate text-sm font-medium transition-colors duration-150 hover:text-accent">
+            <ChevronLeft size={16} strokeWidth={1.8} aria-hidden />
+            {props.projectName}
+          </Link>
           <button aria-label="打开会话列表" onClick={() => setSidebarOpen(true)}
             className="rounded-md border border-border px-2 py-1 text-sm transition-colors duration-150 hover:bg-card-hover md:hidden">☰</button>
           <span className="ml-auto hidden truncate text-xs text-muted sm:inline">{props.modelName ?? '未配置模型'}</span>
           <button aria-label="项目文件" onClick={() => setFilesOpen(true)}
-            className="rounded-md border border-border px-2 py-1 text-sm transition-colors duration-150 hover:bg-card-hover">📁</button>
+            className="rounded-md border border-border p-1.5 text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground">
+            <FolderOpen size={16} strokeWidth={1.8} />
+          </button>
         </div>
         <div className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl px-3 py-4 md:px-6 md:py-8">
@@ -257,11 +271,17 @@ export default function ChatClient(props: {
               placeholder={convId ? '输入分析需求…' : '输入分析需求，将自动新建对话…'} autoFocus />
             <input ref={fileRef} type="file" hidden
               onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-            <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()}
-              className="shrink-0 rounded-md border border-border px-2.5 text-sm text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground md:px-3">{uploading ? '…' : '上传'}</button>
+            <button type="button" title="上传数据文件" disabled={uploading} onClick={() => fileRef.current?.click()}
+              className="flex shrink-0 items-center rounded-lg border border-border px-2.5 text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground md:px-3">
+              {uploading ? <span className="animate-pulse text-xs">…</span> : <Paperclip size={16} strokeWidth={1.8} aria-hidden />}
+            </button>
             {status === 'streaming'
-              ? <button type="button" onClick={stop} className="shrink-0 rounded-md bg-danger px-3 text-sm text-white transition-colors duration-150 hover:bg-danger/90 md:px-4">停止</button>
-              : <button className="shrink-0 rounded-md bg-accent px-3 text-sm text-white transition-colors duration-150 hover:bg-accent-hover md:px-4">发送</button>}
+              ? <button type="button" onClick={stop} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-danger px-3 text-sm text-white transition-colors duration-150 hover:bg-danger/90 md:px-4">
+                  <Square size={14} strokeWidth={2} aria-hidden />停止
+                </button>
+              : <button className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm text-white transition-colors duration-150 hover:bg-accent-hover md:px-4">
+                  <Send size={14} strokeWidth={2} aria-hidden />发送
+                </button>}
             </div>
           </form>
         </div>
