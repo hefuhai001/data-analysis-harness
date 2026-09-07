@@ -60,4 +60,8 @@ services:
         pnpm start
 
 volumes:
+  # 显式命名（去掉 compose 自动加的项目前缀 simple-agent_）：
+  # 沙箱容器由应用通过 dockerode 直接创建（SANDBOX_VOLUME=sandbox-data 按原始名解析），
+  # 必须与 app 挂载的卷同名，否则两侧 /data 不是同一个卷，沙箱会看不到上传的文件
   sandbox-data:
+    name: sandbox-data
