@@ -86,15 +86,15 @@ export default function ResourceCenter() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
-      <div className="mb-6 flex items-center justify-between">
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <div className="mb-8 flex items-end justify-between border-b border-border pb-6">
         <div>
-          <h1 className="text-lg font-medium">资源中心</h1>
-          <p className="text-xs text-muted">
+          <h1 className="text-2xl font-semibold tracking-tight">资源中心</h1>
+          <p className="mt-1 text-sm text-muted">
             {loading ? '加载中…' : `共 ${total} 个项目，点击项目展开查看文件`}
           </p>
         </div>
-        <button onClick={() => loadProjects(page)} className="rounded-md border border-border px-2.5 py-1 text-xs transition-colors duration-150 hover:bg-card-hover">
+        <button onClick={() => loadProjects(page)} className="rounded-lg border border-border px-3 py-2 text-sm transition-colors duration-150 hover:bg-card-hover">
           刷新
         </button>
       </div>

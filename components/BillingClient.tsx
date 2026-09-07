@@ -58,9 +58,9 @@ export default function BillingClient() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       {/* 页头：大标题 + 右侧主操作 */}
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">账单与用量</h1>
           <p className="mt-1 text-sm text-muted">管理账户余额、充值订单与 Token 用量</p>

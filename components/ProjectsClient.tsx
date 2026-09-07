@@ -89,11 +89,17 @@ export default function ProjectsClient() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      {/* 页头：与资源中心/账单页统一 */}
+      <div className="mb-8 border-b border-border pb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">项目</h1>
+        <p className="mt-1 text-sm text-muted">管理你的数据分析项目，每个项目拥有独立的沙箱容器与会话空间</p>
+      </div>
+
       {/* 新建项目 */}
-      <section className="mb-10 rounded-lg border border-border bg-card shadow-sm">
+      <section className="mb-8 rounded-lg border border-border bg-card shadow-sm">
         <div className="border-b border-border px-6 py-4">
-          <h1 className="text-sm font-medium">新建项目</h1>
-          <p className="mt-0.5 text-xs text-muted">每个项目拥有独立的沙箱容器、数据目录与会话空间</p>
+          <h2 className="text-sm font-medium">新建项目</h2>
+          <p className="mt-0.5 text-xs text-muted">创建后进入对话界面，直接输入分析需求</p>
         </div>
         <div className="flex gap-2 px-6 py-4">
           <input
@@ -129,7 +135,7 @@ export default function ProjectsClient() {
               >
                 <div className="flex items-start justify-between">
                   <div className="min-w-0">
-                    <h2 className="truncate text-sm font-medium">{p.name}</h2>
+                    <h2 className="truncate text-base font-medium">{p.name}</h2>
                     <p className="mt-1 font-mono text-xs text-muted">{new Date(p.createdAt).toLocaleString()}</p>
                   </div>
                   <span className="text-xs text-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100">进入 →</span>
