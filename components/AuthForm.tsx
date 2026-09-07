@@ -33,25 +33,31 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <form onSubmit={submit}
-      className="flex w-full max-w-sm flex-col gap-4 rounded-lg border border-border bg-card p-8 shadow-sm">
-      <input
-        className="rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-        placeholder="邮箱" type="email"
-        value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input
-        className="rounded-md border border-border bg-input-bg px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-        placeholder="密码" type="password"
-        value={password} onChange={(e) => setPassword(e.target.value)} required />
+    <form onSubmit={submit} className="reveal flex w-full flex-col gap-4" style={{ animationDelay: '140ms' }}>
+      <div>
+        <label htmlFor="email" className="label">邮箱</label>
+        <input id="email" className="input" placeholder="you@company.com" type="email"
+          value={email} onChange={(e) => setEmail(e.target.value)} required />
+      </div>
+      <div>
+        <label htmlFor="password" className="label">密码</label>
+        <input id="password" className="input" placeholder="••••••••" type="password"
+          value={password} onChange={(e) => setPassword(e.target.value)} required />
+      </div>
       {error && <p className="text-sm text-danger">{error}</p>}
       <button disabled={loading}
-        className="rounded-md bg-foreground py-2 text-sm font-medium text-background transition-colors duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
-        {loading ? '请稍候…' : mode === 'login' ? '登录' : '注册'}
+        className="btn btn-primary mt-2 w-full py-2.5 font-medium">
+        {loading ? '请稍候…' : mode === 'login' ? '登 录' : '注 册'}
       </button>
-      <Link className="text-center text-sm text-accent hover:underline"
-        href={mode === 'login' ? '/register' : '/login'}>
-        {mode === 'login' ? '没有账号？注册' : '已有账号？登录'}
-      </Link>
+      <p className="text-center text-sm text-muted">
+        {mode === 'login' ? '还没有账号？' : '已有账号？'}
+        <Link className="link ml-1" href={mode === 'login' ? '/register' : '/login'}>
+          {mode === 'login' ? '免费注册' : '直接登录'}
+        </Link>
+      </p>
+      <p className="mt-2 text-center text-xs leading-relaxed text-muted">
+        注册即表示同意<a className="link" href="#">服务条款</a>与<a className="link" href="#">隐私政策</a>
+      </p>
     </form>
   );
 }

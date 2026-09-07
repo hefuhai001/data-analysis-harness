@@ -10,6 +10,8 @@
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import Logo from './Logo';
+import ThemeToggle from './ThemeToggle';
 import LogoutButton from './LogoutButton';
 
 export default function AdminSidebar({ email, role }: { email: string; role: string }) {
@@ -35,7 +37,8 @@ export default function AdminSidebar({ email, role }: { email: string; role: str
       <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 md:hidden">
         <button aria-label="打开菜单" onClick={() => setOpen(true)}
           className="rounded-md border border-border px-2 py-1 text-sm transition-colors duration-150 hover:bg-card-hover">☰</button>
-        <Link href="/admin" className="text-sm font-semibold tracking-tight">▲ 管理后台</Link>
+        <Link href="/admin" className="text-sm font-semibold tracking-tight">管理后台</Link>
+        <ThemeToggle className="ml-auto" />
       </div>
 
       {open && (
@@ -45,7 +48,7 @@ export default function AdminSidebar({ email, role }: { email: string; role: str
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col border-r border-border bg-background transition-transform duration-200 md:static md:h-dvh md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-14 items-center justify-between border-b border-border px-4">
-          <Link href="/admin" className="text-sm font-semibold tracking-tight transition-colors duration-150 hover:text-accent">▲ 管理后台</Link>
+          <Link href="/admin" className="transition-opacity duration-150 hover:opacity-80"><Logo /></Link>
           <button aria-label="关闭菜单" onClick={() => setOpen(false)}
             className="text-sm text-muted transition-colors duration-150 hover:text-foreground md:hidden">✕</button>
         </div>
