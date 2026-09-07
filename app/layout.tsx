@@ -7,7 +7,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import ThemeProvider from "@/components/ThemeProvider";
-import ConfirmProvider from "@/components/ConfirmProvider";
+import DialogProvider from "@/components/ConfirmProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <ThemeProvider>
-          <ConfirmProvider>{children}</ConfirmProvider>
+          <DialogProvider>{children}</DialogProvider>
         </ThemeProvider>
       </body>
     </html>

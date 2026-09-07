@@ -9,13 +9,14 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Pagination from './Pagination';
-import { useConfirm } from './ConfirmProvider';
+import { useConfirm, usePrompt } from './ConfirmProvider';
 
 interface Project { id: number; name: string; createdAt: string; }
 
 export default function ProjectsClient() {
   const router = useRouter();
   const confirm = useConfirm();
+  const promptDialog = usePrompt();
   const [projects, setProjects] = useState<Project[]>([]);
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(true);
@@ -67,7 +68,12 @@ export default function ProjectsClient() {
   }
 
   async function rename(p: Project) {
-    const next = prompt('新的项目名称', p.name)?.trim();
+    const next = await promptDialog({
+      title: '重命名项目',
+      initialValue: p.name,
+      placeholder: '项目名称，如：用户行为分析',
+      confirmText: '重命名',
+    });
     if (!next || next === p.name) return;
     const res = await fetch('/api/projects', {
       method: 'PATCH',
