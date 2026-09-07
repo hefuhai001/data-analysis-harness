@@ -1,5 +1,6 @@
 /**
- * 作用：项目聊天主界面，管理会话列表与历史消息，基于 useChat 完成发送、流式渲染与文件上传。
+ * 作用：项目聊天主界面，管理会话列表与历史消息，基于 useChat 完成发送、流式渲染与文件上传；
+ *       进入项目时自动打开最近一次会话。
  * 位置：app/(site)/projects/[id]/page.tsx。
  * 输入：props { email, role, balance, modelName, projectId, projectName }；消息 POST /api/chat。
  * 输出：会话抽屉 + 消息流 + 输入框 + 文件抽屉的完整聊天界面 JSX。
@@ -32,6 +33,8 @@ export default function ChatClient(props: {
   const pendingUploads = useRef<string[]>([]);
   // 会话 id 的 ref 镜像：useChat 请求体每次发请求时实时读取，保证「新建会话后立即发送」也能带上最新 id
   const convIdRef = useRef<number | null>(null);
+  // 进入项目后自动选中会话只做一次（避免 StrictMode 双调用或重复刷新列表时反复覆盖用户的选择）
+  const autoSelected = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -47,13 +50,6 @@ export default function ChatClient(props: {
     transport: new DefaultChatTransport({ api: '/api/chat' }),
   });
 
-  async function loadConvs() {
-    const res = await fetch(`/api/conversations?projectId=${props.projectId}`);
-    if (res.ok) setConvs(await res.json());
-  }
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
-  useEffect(() => { loadConvs(); }, []);
   // 流式期间用瞬时滚动（smooth 高频触发会与重渲染叠加导致掉帧），结束后才平滑滚动
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: status === 'streaming' ? 'auto' : 'smooth' });
@@ -95,6 +91,22 @@ export default function ChatClient(props: {
       setSidebarOpen(false);
     }
   }
+
+  async function loadConvs() {
+    const res = await fetch(`/api/conversations?projectId=${props.projectId}`);
+    if (!res.ok) return;
+    const list: Conv[] = await res.json();
+    setConvs(list);
+    // 列表按 id 倒序，首项即最近一次会话；进入项目自动载入它，避免中间区域是一片空白。
+    // 仅在没有会话被选中时才兜底，用户已手动切换（或已新建）时不覆盖其选择
+    if (!autoSelected.current && convIdRef.current === null && list.length > 0) {
+      autoSelected.current = true;
+      await openConv(list[0].id);
+    }
+  }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
+  useEffect(() => { loadConvs(); }, []);
 
   async function deleteConv(id: number) {
     await fetch(`/api/conversations/${id}`, { method: 'DELETE' });
