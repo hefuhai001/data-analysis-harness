@@ -107,7 +107,8 @@ export default function ChatClient(props: {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
   useEffect(() => { loadConvs(); }, []);
 
-  async function deleteConv(id: number) {
+  async function deleteConv(id: number, title: string) {
+    if (!confirm(`确定删除会话「${title}」吗？\n该会话的全部消息将被永久删除，此操作不可恢复。`)) return;
     await fetch(`/api/conversations/${id}`, { method: 'DELETE' });
     setConvs((c) => c.filter((x) => x.id !== id));
     if (convId === id) { selectConv(null); setMessages([]); }
@@ -171,8 +172,9 @@ export default function ChatClient(props: {
               className={`group flex cursor-pointer items-center justify-between rounded-md px-3 py-2 text-sm transition-colors duration-150 hover:bg-card-hover ${c.id === convId ? 'bg-card-hover font-medium' : ''}`}
               onClick={() => openConv(c.id)}>
               <span className="truncate">{c.title}</span>
-              <button aria-label="删除会话" className="hidden text-muted transition-colors duration-150 hover:text-danger group-hover:block"
-                onClick={(e) => { e.stopPropagation(); deleteConv(c.id); }}>
+              <button aria-label="删除会话"
+                className="shrink-0 text-muted transition-colors duration-150 hover:text-danger md:hidden md:group-hover:block"
+                onClick={(e) => { e.stopPropagation(); deleteConv(c.id, c.title); }}>
                 <Trash2 size={14} strokeWidth={1.8} />
               </button>
             </div>
