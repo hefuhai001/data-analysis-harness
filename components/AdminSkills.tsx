@@ -1,4 +1,9 @@
-// 管理后台-Skill 管理组件：列表（启停/删除）、新建（粘贴 SKILL.md 自动解析 frontmatter）、编辑正文与脚本
+/**
+ * 作用：管理后台 Skill 管理，列表启停/删除、粘贴 SKILL.md 新建、编辑正文与脚本。
+ * 位置：app/admin/skills/page.tsx。
+ * 输入：无 props；数据来自 GET /api/admin/skills，写操作走 POST / PATCH / DELETE。
+ * 输出：Skill 列表与表单 JSX。
+ */
 'use client';
 
 import { useEffect, useState } from 'react';

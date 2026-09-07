@@ -1,4 +1,9 @@
-// 管理后台-用户管理组件：分页查看用户列表，调整余额并禁用/启用用户（Vercel 风格卡片 + 表格）
+/**
+ * 作用：管理后台用户管理，分页查看用户列表、调整余额、禁用/启用账号。
+ * 位置：app/admin/users/page.tsx。
+ * 输入：无 props；数据来自 GET /api/admin/users，写操作走 PATCH /api/admin/users/[id]。
+ * 输出：用户表格 JSX。
+ */
 'use client';
 
 import { useEffect, useState } from 'react';

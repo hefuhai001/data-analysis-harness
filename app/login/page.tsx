@@ -1,4 +1,9 @@
-// 登录页：居中窄容器 + 页面标题，表单卡片由通用 AuthForm 组件渲染
+/**
+ * 作用：登录页，提供标题与居中容器，表单由 AuthForm 渲染。
+ * 位置：路由 /login。
+ * 输入：无（表单输入由 AuthForm 处理）。
+ * 输出：<AuthForm mode="login" /> 页面 JSX。
+ */
 import AuthForm from '@/components/AuthForm';
 
 export default function LoginPage() {

@@ -1,4 +1,9 @@
-// 管理后台-模型管理组件：添加/编辑/删除模型，启用停用并设置默认模型（Vercel 风格卡片 + 表格，行内编辑）
+/**
+ * 作用：管理后台模型管理，添加/行内编辑/删除模型，启停并设置默认模型。
+ * 位置：app/admin/page.tsx。
+ * 输入：无 props；数据来自 GET /api/admin/models。
+ * 输出：模型卡片 + 表格 JSX；写操作调用 /api/admin/models 与 /api/admin/models/[id]。
+ */
 'use client';
 
 import { useEffect, useState } from 'react';

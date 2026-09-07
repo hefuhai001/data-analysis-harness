@@ -1,4 +1,9 @@
-// 管理端单个模型接口：修改指定模型配置或删除模型
+/**
+ * 作用：管理端单个模型接口，修改配置或删除模型。
+ * 位置：components/AdminModels.tsx（编辑/删除/设为默认）。
+ * 输入：路径参数 id；PATCH JSON { name?, displayName?, baseUrl?, apiKey?, inputPrice?, outputPrice?, enabled?, isDefault? }。
+ * 输出：{ ok: true }；非管理员 403，参数错误 400。
+ */
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { models } from '@/lib/db/schema';

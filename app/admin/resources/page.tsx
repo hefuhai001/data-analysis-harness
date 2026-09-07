@@ -1,4 +1,9 @@
-// 管理端资源管理页：管理员查看并管理全部用户的沙箱文件
+/**
+ * 作用：管理端资源管理页，查看并管理全部用户的沙箱文件。
+ * 位置：路由 /admin/resources。
+ * 输入：无。
+ * 输出：标题区 + <AdminResources /> JSX。
+ */
 import AdminResources from '@/components/AdminResources';
 
 export default function AdminResourcesPage() {

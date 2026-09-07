@@ -1,4 +1,9 @@
-// Skill 加载器：解析 SKILL.md frontmatter、查询可用 skill 列表与单个 skill
+/**
+ * 作用：解析 SKILL.md frontmatter，查询启用中的 skill 清单或单个 skill 详情。
+ * 位置：app/api/admin/skills*、lib/agent.ts、lib/tools/use-skill.ts。
+ * 输入：SKILL.md 文本，或 skill 名称。
+ * 输出：parseSkillMd→ParsedSkillMd（非法则抛 Error）；listEnabledSkills→SkillSummary[]；getSkill→SkillRow|null。
+ */
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { skills } from '@/lib/db/schema';

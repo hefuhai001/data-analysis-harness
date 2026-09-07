@@ -1,6 +1,9 @@
-// 消息内容渲染组件（Vercel 风格）：按消息 parts 分别渲染文本片段与工具调用（含子代理任务）的折叠详情卡片
-// 子代理卡片展示任务描述、状态与耗时（运行中每秒实时计时，完成后显示总耗时，兼容旧消息的字符串输出）
-// 用 React.memo 包裹：流式更新时历史消息的 parts 引用不变，跳过重渲染，避免整棵消息树随每个 token 全量重建
+/**
+ * 作用：按 parts 渲染消息内容：文本走 Markdown，工具调用（含子代理任务）渲染为可折叠卡片。
+ * 位置：ChatClient.tsx 渲染每条消息时调用。
+ * 输入：消息 parts 数组（UIMessage['parts']）。
+ * 输出：文本 + 工具调用卡片的 JSX（memo 包裹，避免流式时全量重渲染）。
+ */
 'use client';
 
 import { memo, useEffect, useState } from 'react';

@@ -1,4 +1,10 @@
-// Docker 沙箱模块：为每个「用户项目」管理独立常驻容器，执行 shell 命令（含超时与输出截断），并定时回收空闲容器
+/**
+ * 作用：为「用户+项目」管理常驻 Docker 沙箱，串行执行命令（含超时与输出截断），
+ *       并下发 skill 脚本、销毁容器、定时回收空闲容器。
+ * 位置：lib/tools/run-command.ts、use-skill.ts、lib/projects.ts、instrumentation.ts。
+ * 输入：SandboxCtx { userId, projectId } 与命令、超时秒数、脚本字典。
+ * 输出：runCommand→CommandResult { output, exitCode, timedOut }；writeSkillFiles→容器内目录；removeSandbox→void。
+ */
 import Docker from 'dockerode';
 import path from 'node:path';
 import { Writable } from 'node:stream';

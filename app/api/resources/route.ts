@@ -1,7 +1,10 @@
-// 用户资源接口：
-// - 不带 projectId：轻量返回项目分页列表（不扫描文件，?page=&pageSize= 默认每页 10）
-// - 带 projectId：返回该项目的完整文件列表（供展开/右侧面板使用）
-// DELETE 支持删除指定文件（路径含项目 ID 前缀）
+/**
+ * 作用：资源中心接口。不带 projectId 返回项目分页列表；带 projectId 返回该项目完整文件列表；
+ *       DELETE 删除指定文件（路径含项目 ID 前缀）。
+ * 位置：components/ResourceCenter.tsx、components/ProjectFiles.tsx。
+ * 输入：GET ?projectId=&page=&pageSize=；DELETE ?path=（相对用户目录，含项目前缀）。
+ * 输出：统一分页结构 { items, total, page, pageSize, totalPages }；DELETE→{ ok: true }。
+ */
 import { getUser, unauthorized } from '@/lib/auth';
 import { deleteUserFile, listUserFiles } from '@/lib/resources';
 import { listProjects } from '@/lib/projects';

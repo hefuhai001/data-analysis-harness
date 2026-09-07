@@ -1,6 +1,10 @@
-// 全局中间件：给所有页面/API 响应强制 no-store，防止任何缓存层整页缓存 HTML
-// 注意：next dev 会对页面文档强制覆盖为 no-cache, must-revalidate，故本头在生产模式（next start）下完全生效；
-// 但无论如何都能防止「另一个项目曾占用同一端口后被整页缓存、导致渲染旧页面+旧静态资源全 404」这类缓存污染复发
+/**
+ * 作用：全局中间件，给所有页面/API 响应强制 no-store，避免缓存层整页缓存导致 HTML 与静态资源串版本。
+ *       （next dev 会覆盖为 no-cache, must-revalidate，该头在 next start 下完全生效。）
+ * 位置：Next.js 根中间件，自动作用于 matcher 命中的请求。
+ * 输入：每个命中的请求。
+ * 输出：带 Cache-Control: no-store 的 NextResponse；导出 config.matcher 排除静态资源。
+ */
 import { NextResponse } from 'next/server';
 
 export function middleware() {

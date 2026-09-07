@@ -1,5 +1,9 @@
-// 项目列表/新建客户端组件：展示项目卡片（分页）、创建项目、重命名、删除、进入项目
-// 头部导航栏由前台布局（(site)/layout）统一提供
+/**
+ * 作用：项目列表卡片（分页），支持新建、重命名、删除与进入项目。
+ * 位置：app/(site)/projects/page.tsx。
+ * 输入：props 无；数据来自 /api/projects（GET/POST/PATCH/DELETE）。
+ * 输出：项目卡片网格 JSX，点击进入 /projects/[id]。
+ */
 'use client';
 
 import { useEffect, useState } from 'react';

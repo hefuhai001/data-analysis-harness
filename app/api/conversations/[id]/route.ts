@@ -1,4 +1,9 @@
-// 单个会话接口：获取指定会话及其消息，或删除该会话
+/**
+ * 作用：获取指定会话及其全部消息，或删除该会话（连带删除其消息）。
+ * 位置：components/ChatClient.tsx（加载历史）、ProjectsClient.tsx（删除会话）。
+ * 输入：路径参数 id（会话 ID）。
+ * 输出：GET→{ conversation, messages }；DELETE→{ ok: true }；不存在 404，未登录 401。
+ */
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { conversations, messages } from '@/lib/db/schema';

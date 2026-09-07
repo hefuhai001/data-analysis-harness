@@ -1,4 +1,9 @@
-// 主代理派发子代理的 task 工具（含用量结算）
+/**
+ * 作用：task 工具，主代理派发子代理执行独立子任务并按步骤结算用量。
+ * 位置：lib/tools/registry.ts（主代理工具集）。
+ * 输入：{ description（任务简述）, prompt（子代理指令） }。
+ * 输出：{ result: '【子代理任务】说明\n【结果】文本', durationMs }；超额或余额不足时抛 Error。
+ */
 import { generateText, stepCountIs, tool } from 'ai';
 import { z } from 'zod';
 import { buildModel, SUB_SYSTEM } from '@/lib/agent';

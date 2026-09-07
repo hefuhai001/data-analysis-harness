@@ -1,4 +1,9 @@
-// 数据库初始化种子：首次启动时根据环境变量创建初始管理员账号
+/**
+ * 作用：首次启动且 users 表为空时，按环境变量创建初始管理员账号。
+ * 位置：instrumentation.ts 的 register()。
+ * 输入：ADMIN_EMAIL、ADMIN_PASSWORD 环境变量。
+ * 输出：Promise<void>；未配置或已有用户时跳过。
+ */
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';
 import { hashPassword } from '@/lib/auth';

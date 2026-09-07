@@ -1,4 +1,9 @@
-// 根布局：加载全局字体与样式，设置站点元数据并包裹所有页面
+/**
+ * 作用：根布局，加载 Geist 字体与全局样式，设置站点元数据并包裹所有页面。
+ * 位置：Next.js App Router 的根 layout，所有页面自动继承。
+ * 输入：children（子路由内容）；导出 metadata。
+ * 输出：完整的 html/body 结构 JSX。
+ */
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";

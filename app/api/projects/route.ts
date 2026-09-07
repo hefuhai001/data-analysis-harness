@@ -1,4 +1,9 @@
-// 项目管理接口：列出（分页）、创建、重命名、删除当前用户的项目
+/**
+ * 作用：项目管理接口，分页列出、创建、重命名、删除当前用户的项目。
+ * 位置：components/ProjectsClient.tsx、app/(site)/projects/page.tsx。
+ * 输入：GET ?page=&pageSize=；POST { name }；PATCH { id, name }；DELETE ?id=。
+ * 输出：GET→分页结构；POST→新建项目行；PATCH/DELETE→{ ok: true }。
+ */
 import { asc, count, eq } from 'drizzle-orm';
 import { getUser, unauthorized } from '@/lib/auth';
 import { createProject, deleteProject, ensureDefaultProject, renameProject } from '@/lib/projects';

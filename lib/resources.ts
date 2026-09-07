@@ -1,4 +1,9 @@
-// 资源中心数据层：递归扫描用户数据目录列出文件、安全删除（防目录穿越）
+/**
+ * 作用：用户数据目录的文件列举与安全删除（防目录穿越）。
+ * 位置：app/api/resources、upload、files/[...path] 路由；lib/projects.ts。
+ * 输入：userId 与相对路径/子目录；根目录由 DATA_DIR 决定。
+ * 输出：userDir→绝对路径；listUserFiles→ResourceFile[]；safeResolve→路径|null；deleteUserFile→boolean。
+ */
 import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 

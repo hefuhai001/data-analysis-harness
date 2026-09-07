@@ -1,4 +1,9 @@
-// 项目管理模块：默认项目保障、项目 CRUD（删除时联动清理沙箱容器、会话与文件）
+/**
+ * 作用：默认项目保障与项目 CRUD；删除时联动清理沙箱、会话与磁盘文件。
+ * 位置：app/api/projects/route.ts、app/api/chat/route.ts、app/api/files/[...path]/route.ts。
+ * 输入：userId，配合 projectId、name。
+ * 输出：ProjectRow / ProjectRow[] / null；写操作返回新行或 boolean（false = 不存在或不属于该用户）。
+ */
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { rm } from 'node:fs/promises';
 import { db } from '@/lib/db';

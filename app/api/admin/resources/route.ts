@@ -1,7 +1,10 @@
-// 管理端资源接口：
-// - 不带 projectId：轻量返回用户 → 项目 分组列表（分页，不扫描文件）
-// - 带 projectId：返回该项目完整文件列表（供展开时按需请求）
-// DELETE 支持删除任意用户的文件（路径含项目 ID 前缀）
+/**
+ * 作用：管理端资源接口。不带 projectId 返回「用户 → 项目」分组列表；
+ *       带 projectId 返回该项目完整文件列表；DELETE 可删除任意用户的文件。
+ * 位置：components/AdminResources.tsx。
+ * 输入：GET ?projectId=&page=&pageSize=；DELETE ?userId=&path=（含项目 ID 前缀）。
+ * 输出：统一分页结构；DELETE→{ ok: true }；未登录 401，非管理员 403。
+ */
 import { count, desc } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';

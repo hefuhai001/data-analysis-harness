@@ -1,4 +1,9 @@
-// 管理端订单接口：分页获取全部用户的充值订单列表（?page=&pageSize=，默认每页 10 条）
+/**
+ * 作用：管理端订单接口，分页获取全部用户的充值订单（联表带出邮箱）。
+ * 位置：components/AdminOrders.tsx。
+ * 输入：GET ?page=&pageSize=（默认每页 10）。
+ * 输出：分页结构，items 为 { id, outTradeNo, amount, status, email, createdAt }；非管理员 403。
+ */
 import { count, desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { orders, users } from '@/lib/db/schema';

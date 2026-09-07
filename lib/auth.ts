@@ -1,4 +1,9 @@
-// 用户认证模块：密码哈希（bcrypt）与 JWT 会话（Cookie 签发/校验/注销、获取当前用户）
+/**
+ * 作用：bcrypt 密码哈希 + JWT 会话签发/校验/注销，并提供 401/403 响应。
+ * 位置：app/api/auth/*、lib/admin.ts、需登录校验的 app/api/** 路由。
+ * 输入：明文密码/哈希、userId、Cookie 中的 session token。
+ * 输出：hashPassword→哈希串；verifyPassword→boolean；getUser→SessionUser|null；unauthorized/forbidden→Response。
+ */
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';

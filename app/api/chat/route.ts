@@ -1,4 +1,9 @@
-// 聊天接口：核心对话流式端点，保存消息、调用 AI 模型执行工具并结算用量费用
+/**
+ * 作用：核心对话端点，保存用户消息后流式调用 AI 模型执行工具，并按步结算用量费用。
+ * 位置：components/ChatClient.tsx 发起对话请求。
+ * 输入：POST JSON { messages: UIMessage[], conversationId: number }。
+ * 输出：UIMessage 流式响应；余额不足/参数错误/无可用模型时返回 402/400/503。
+ */
 import { convertToModelMessages, streamText, stepCountIs, type UIMessage } from 'ai';
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';

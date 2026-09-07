@@ -1,4 +1,9 @@
-// 管理后台-全局设置组件：编辑并保存 Tavily、易支付、容器与各类限额等平台级配置（Vercel 风格设置卡片）
+/**
+ * 作用：管理后台全局设置表单，编辑并保存 Tavily、易支付、容器与限额等平台配置。
+ * 位置：app/admin/settings/page.tsx。
+ * 输入：无 props；读写 GET/PATCH /api/admin/settings。
+ * 输出：设置项表单 JSX，保存后显示成功提示。
+ */
 'use client';
 
 import { useEffect, useState } from 'react';

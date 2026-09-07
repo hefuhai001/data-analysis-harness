@@ -1,4 +1,9 @@
-// 数据库表结构定义（Drizzle）：用户、项目、模型、设置、会话、消息、用量记录、充值订单
+/**
+ * 作用：定义全部数据表结构（字段、默认值、索引），是全站 SQL 与迁移的唯一来源。
+ * 位置：所有 db 查询 / drizzle 迁移；各处用 $inferSelect 推导行类型。
+ * 输入：无（纯声明）。
+ * 输出：users、projects、models、settings、skills、conversations、messages、usageRecords、orders 表对象。
+ */
 import {
   mysqlTable, bigint, varchar, text, decimal, boolean, int, timestamp, json, index,
 } from 'drizzle-orm/mysql-core';

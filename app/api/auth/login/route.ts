@@ -1,4 +1,9 @@
-// 登录接口：校验邮箱密码（带限流防爆破），成功后创建会话 Cookie
+/**
+ * 作用：登录接口，校验邮箱密码（IP 维度限流防爆破），成功后签发会话 Cookie。
+ * 位置：components/AuthForm.tsx（mode=login）、app/login/page.tsx。
+ * 输入：POST JSON { email, password }。
+ * 输出：{ ok: true, role }；账号禁用 403，凭据错误 401，过频 429，参数错误 400。
+ */
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';

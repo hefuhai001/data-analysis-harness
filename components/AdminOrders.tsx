@@ -1,4 +1,9 @@
-// 管理后台-订单管理组件：分页展示全部充值订单（Vercel 风格卡片 + 表格）
+/**
+ * 作用：管理后台充值订单列表，分页展示全部用户的订单。
+ * 位置：app/admin/orders/page.tsx。
+ * 输入：无 props；数据来自 GET /api/admin/orders（配合 Pagination 组件）。
+ * 输出：订单表格 JSX。
+ */
 'use client';
 
 import { useEffect, useState } from 'react';

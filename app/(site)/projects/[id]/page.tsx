@@ -1,4 +1,9 @@
-// 项目对话页：校验项目归属后渲染该项目内的聊天界面
+/**
+ * 作用：项目对话页，校验项目归属后渲染该项目聊天界面。
+ * 位置：路由 /projects/[id]。
+ * 输入：路径参数 id（项目 ID）；读取当前用户与默认模型。
+ * 输出：<ChatClient /> JSX；未登录/项目不存在或不属于本人时 redirect。
+ */
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';
 import { getOwnedProject } from '@/lib/projects';

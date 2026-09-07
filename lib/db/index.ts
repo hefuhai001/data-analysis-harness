@@ -1,4 +1,9 @@
-// 数据库连接模块：从 DB_* 环境变量创建 MySQL 连接池（全局单例），并导出 Drizzle ORM 实例
+/**
+ * 作用：按 DB_* 环境变量创建 MySQL 连接池，导出全局 Drizzle 实例。
+ * 位置：所有读写数据库的模块（lib/*、app/api/**）。
+ * 输入：DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME。
+ * 输出：pool（连接池）、db（Drizzle 实例）；配置缺失时抛 Error。
+ */
 import { drizzle } from 'drizzle-orm/mysql2';
 import mysql from 'mysql2/promise';
 import * as schema from './schema';

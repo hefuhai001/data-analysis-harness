@@ -1,5 +1,9 @@
-// 图片大图预览弹窗：点击遮罩或关闭按钮退出，支持下载
-// 用 createPortal 挂到 <body>：避免被带 transform（抽屉动画等）的祖先容器改写成相对定位导致遮罩不全屏
+/**
+ * 作用：图片大图预览弹窗（Portal 挂到 body，支持 Esc 关闭与下载）。
+ * 位置：ProjectFiles.tsx、ResourceCenter.tsx、AdminResources.tsx 点击图片时渲染。
+ * 输入：props { src, name, onClose }。
+ * 输出：全屏遮罩预览 JSX。
+ */
 'use client';
 
 import { createPortal } from 'react-dom';

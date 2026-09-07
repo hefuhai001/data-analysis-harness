@@ -1,4 +1,9 @@
-// 易支付模块：参数 MD5 签名、构建支付跳转链接、回调通知验签
+/**
+ * 作用：易支付 MD5 签名、生成支付跳转链接、回调验签。
+ * 位置：app/api/billing/orders/route.ts、app/api/pay/notify/route.ts。
+ * 输入：待签名参数 + 商户 key；订单信息（outTradeNo/name/money/notifyUrl/returnUrl）。
+ * 输出：signParams→签名串；buildPayUrl→支付 URL；verifyNotify→boolean。
+ */
 import { createHash } from 'node:crypto';
 
 export interface EpayConfig { gateway: string; pid: string; key: string; }

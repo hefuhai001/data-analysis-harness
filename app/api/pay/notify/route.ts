@@ -1,4 +1,9 @@
-// 支付回调接口：处理易支付异步通知，验签后为订单充值入账（幂等）
+/**
+ * 作用：易支付异步回调，验签通过后按订单金额给用户加款（幂等、事务化）。
+ * 位置：由支付平台服务器回调，链接在 app/api/billing/orders/route.ts 中生成。
+ * 输入：POST form/JSON 或 GET query 中的回调参数（含 out_trade_no、money、trade_status、sign）。
+ * 输出：文本 'success' / 'fail'（HTTP 400 / 404）。
+ */
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { orders, users } from '@/lib/db/schema';

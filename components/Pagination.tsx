@@ -1,4 +1,9 @@
-// 通用分页控件：上一页/下一页 + 页码信息，供各列表/表格分页复用（仅一页时不渲染）
+/**
+ * 作用：通用分页控件（上一页/下一页 + 页码信息），仅一页时不渲染。
+ * 位置：BillingClient、AdminUsers、AdminOrders、ResourceCenter 等列表组件。
+ * 输入：props { page, totalPages, total, onPageChange }。
+ * 输出：分页条 JSX。
+ */
 'use client';
 
 interface Props {

@@ -1,4 +1,9 @@
-// Tavily 联网搜索工具
+/**
+ * 作用：tavily_search 工具，调用 Tavily API 联网搜索资料。
+ * 位置：lib/tools/subagent.ts（子代理工具集）。
+ * 输入：{ query（搜索关键词） }；API key 取自 settings。
+ * 输出：编号的结果摘要字符串（标题 + 链接 + 内容片段），失败时返回错误提示文本。
+ */
 import { tool } from 'ai';
 import { z } from 'zod';
 import { getSettingRaw } from '@/lib/settings';

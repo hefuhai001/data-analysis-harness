@@ -1,5 +1,9 @@
-// 项目文件面板组件：展示当前项目沙箱目录下的文件，分为「上传数据」与「输出资源」两组，支持刷新/下载/删除/图片大图预览
-// 区分规则：上传接口会以 13 位毫秒时间戳 + "-" 命名文件；其余路径（含子目录）视为 Agent 生成的输出资源
+/**
+ * 作用：项目文件面板，按「上传数据 / 输出资源」分组展示文件，支持刷新/下载/删除/大图预览。
+ * 位置：ChatClient.tsx 的右侧栏与移动端抽屉。
+ * 输入：props { projectId, signal?, onClose? }；数据来自 GET /api/resources?projectId=。
+ * 输出：文件列表 JSX；删除/下载分别走 /api/resources 与 /api/files/<projectId>/<path>。
+ */
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';

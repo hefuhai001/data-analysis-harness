@@ -1,5 +1,10 @@
-// 项目文件下载接口：路径为 /api/files/<projectId>/<相对路径>，图片内联预览、其余以附件下载
-// 用户可访问自己项目的文件；管理员可访问任意用户的文件
+/**
+ * 作用：项目文件下载/预览接口，路径为 /api/files/<projectId>/<相对路径>；
+ *       图片类内联预览、其余以附件下载；本人或管理员可访问（防目录穿越）。
+ * 位置：Markdown.tsx / MessageParts.tsx 渲染 AI 给出的文件链接（如 ![x](/api/files/1/a.png)）。
+ * 输入：路径参数 path[0]=projectId，其余为容器内相对路径。
+ * 输出：文件流 Response（带 Content-Type/Disposition）；非法路径 400，不存在 404，越权 403。
+ */
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';

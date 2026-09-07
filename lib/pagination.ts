@@ -1,4 +1,9 @@
-// 统一分页工具：解析 ?page=&pageSize= 查询参数并组装分页响应结构 { items, total, page, pageSize, totalPages }
+/**
+ * 作用：解析并收敛 ?page=&pageSize= 参数，组装统一分页响应结构。
+ * 位置：projects、resources、billing/usage、admin/users、admin/resources 等列表接口。
+ * 输入：getPagination(url, defaultSize?, maxSize?)；pageResult(items, total, page, pageSize)。
+ * 输出：PageParams { page, pageSize, offset }；PageResult<T> { items, total, page, pageSize, totalPages }。
+ */
 export interface PageParams {
   page: number; // 从 1 开始
   pageSize: number;

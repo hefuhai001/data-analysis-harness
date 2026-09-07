@@ -1,4 +1,9 @@
-// 退出登录按钮组件：调用 /api/auth/logout 清除会话后跳转登录页，供各页面顶部导航栏复用
+/**
+ * 作用：退出登录按钮，清除会话 Cookie 后跳转登录页。
+ * 位置：AppHeader.tsx、AdminHeader 所在的管理端布局。
+ * 输入：props { className? }。
+ * 输出：按钮 JSX；点击调用 POST /api/auth/logout 后 router.push('/login')。
+ */
 'use client';
 
 import { useRouter } from 'next/navigation';

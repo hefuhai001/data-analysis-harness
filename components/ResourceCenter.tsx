@@ -1,5 +1,9 @@
-// 资源中心客户端组件：进入页面只加载轻量项目列表（分页），项目卡片可折叠；
-// 首次展开时才请求该项目沙箱文件（带缓存，再次展开不再请求），支持预览大图、下载与删除
+/**
+ * 作用：资源中心页面组件，分页列出项目，展开时按需加载（带缓存）该项目文件，支持预览/下载/删除。
+ * 位置：app/(site)/resources/page.tsx。
+ * 输入：props 无；数据来自 GET /api/resources，删除走 DELETE。
+ * 输出：可折叠项目卡片列表 JSX。
+ */
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';

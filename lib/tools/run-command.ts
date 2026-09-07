@@ -1,4 +1,9 @@
-// 沙箱命令执行工具
+/**
+ * 作用：run_command 工具，在用户沙箱容器内执行 shell 命令。
+ * 位置：lib/tools/subagent.ts（子代理与主代理共用）。
+ * 输入：{ command, timeoutSeconds? }。
+ * 输出：{ result: 'exit=退出码 [超时中断]\n输出', durationMs }。
+ */
 import { tool } from 'ai';
 import { z } from 'zod';
 import { runCommand } from '@/lib/sandbox';

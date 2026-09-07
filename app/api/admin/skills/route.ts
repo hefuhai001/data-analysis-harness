@@ -1,4 +1,9 @@
-// 管理端 skill 接口：列表、新建（支持直接粘贴原始 SKILL.md 自动解析 frontmatter）
+/**
+ * 作用：管理端 skill 接口，列表与新建（可直接粘贴 SKILL.md 自动解析 frontmatter）。
+ * 位置：components/AdminSkills.tsx。
+ * 输入：GET 无参；POST JSON { content（SKILL.md 原文）, name?, description?, scripts?: Record<string,string> }。
+ * 输出：GET→skill 行数组；POST→{ ok, id }；解析失败或重名 400，非管理员 403。
+ */
 import { desc } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { skills } from '@/lib/db/schema';

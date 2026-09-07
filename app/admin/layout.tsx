@@ -1,4 +1,9 @@
-// 管理后台布局：校验登录与管理员身份，提供 Vercel 风格顶部导航栏（当前页选中加粗，含退出登录）
+/**
+ * 作用：管理后台布局，校验登录与管理员身份，提供顶部导航栏与退出入口。
+ * 位置：app/admin/ 分组下所有页面。
+ * 输入：children（管理端子页面）；读取当前用户。
+ * 输出：管理后台外壳 JSX；未登录 redirect('/login')，非管理员 redirect('/')。
+ */
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';

@@ -1,4 +1,9 @@
-// 用量接口：返回当前用户余额及分页的用量计费记录（?page=&pageSize=，默认每页 10 条）
+/**
+ * 作用：返回当前用户余额及分页的用量计费记录。
+ * 位置：components/BillingClient.tsx。
+ * 输入：GET ?page=&pageSize=（默认每页 10）。
+ * 输出：{ balance, items, total, page, pageSize, totalPages }；未登录 401。
+ */
 import { count, desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { usageRecords } from '@/lib/db/schema';

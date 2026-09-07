@@ -1,5 +1,9 @@
-// 计费页面客户端组件：展示余额、充值档位、订单与用量明细，并提供充值入口（创建订单后跳转支付）
-// 样式为 Vercel 风格（黑白灰 + 蓝色强调色），业务逻辑、state 与 fetch 调用保持不变
+/**
+ * 作用：账单页客户端组件，展示余额、充值档位、订单与用量明细，并提供充值入口。
+ * 位置：app/(site)/billing/page.tsx。
+ * 输入：props 无；数据来自 /api/billing/usage 与 /api/billing/orders。
+ * 输出：账单页 JSX；充值时调用 POST /api/billing/orders 并跳转支付链接。
+ */
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';

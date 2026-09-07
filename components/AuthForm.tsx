@@ -1,4 +1,9 @@
-// 登录/注册表单卡片组件：根据 mode 调用对应认证接口，成功后跳转首页（居中容器与页面标题由 login/register 页提供）
+/**
+ * 作用：登录/注册表单卡片，按 mode 调用对应认证接口，成功后跳转首页。
+ * 位置：app/login/page.tsx、app/register/page.tsx。
+ * 输入：props { mode: 'login' | 'register' }；用户填写的邮箱与密码。
+ * 输出：表单 JSX；提交后调用 POST /api/auth/{mode}，成功 router.push('/projects')。
+ */
 'use client';
 
 import { useState } from 'react';

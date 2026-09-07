@@ -1,4 +1,9 @@
-// 管理端单个 skill 接口：编辑 / 启停 / 删除
+/**
+ * 作用：管理端单个 skill 接口，编辑内容 / 启停 / 删除。
+ * 位置：components/AdminSkills.tsx。
+ * 输入：路径参数 id；PATCH JSON { description?, content?, enabled?, scripts? }。
+ * 输出：{ ok: true }；非管理员 403，参数错误 400。
+ */
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { skills } from '@/lib/db/schema';

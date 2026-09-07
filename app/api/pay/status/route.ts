@@ -1,4 +1,9 @@
-// 支付状态查询接口：按商户订单号查询当前用户订单的支付状态
+/**
+ * 作用：按商户订单号查询当前用户订单的支付状态。
+ * 位置：components/BillingClient.tsx（支付返回后轮询确认是否到账）。
+ * 输入：GET ?outTradeNo=。
+ * 输出：{ status: 'pending' | 'paid' }；订单不存在或不属于该用户 404。
+ */
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { orders } from '@/lib/db/schema';

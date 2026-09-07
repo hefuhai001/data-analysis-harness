@@ -1,4 +1,9 @@
-// 前台头部导航栏（client）：项目列表/资源中心/账单等前台页面统一顶部导航，当前页选中加粗显示，含退出登录
+/**
+ * 作用：前台顶部导航（项目/资源中心/账单）+ 退出登录；项目详情页自动隐藏。
+ * 位置：app/(site)/layout.tsx。
+ * 输入：props { email, role }。
+ * 输出：顶部 header JSX，包含 LogoutButton。
+ */
 'use client';
 
 import { usePathname } from 'next/navigation';

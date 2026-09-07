@@ -1,4 +1,9 @@
-// use_skill 元工具：按需加载指定 skill 的完整说明，并把其脚本写入用户沙箱
+/**
+ * 作用：use_skill 元工具，按需加载指定 skill 的完整说明并把其脚本写入沙箱。
+ * 位置：lib/tools/registry.ts（主代理工具集）。
+ * 输入：{ name（skill 名称） }。
+ * 输出：{ result: '【skill：名称】脚本写入情况 + skill 正文' }；skill 不存在时返回提示文本。
+ */
 import { tool } from 'ai';
 import { z } from 'zod';
 import { getSkill } from '@/lib/skills';

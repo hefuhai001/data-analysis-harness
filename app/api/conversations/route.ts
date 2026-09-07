@@ -1,4 +1,9 @@
-// 会话接口：获取当前用户指定项目的会话列表、创建新会话（归属该项目）
+/**
+ * 作用：获取当前用户指定项目的会话列表，或在该项目下创建新会话。
+ * 位置：components/ChatClient.tsx、components/ProjectsClient.tsx。
+ * 输入：GET ?projectId=；POST JSON { title?, projectId }。
+ * 输出：GET→会话行数组；POST→新会话行；未登录 401，参数缺失 400，项目不存在 404。
+ */
 import { desc, eq, and } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { conversations } from '@/lib/db/schema';

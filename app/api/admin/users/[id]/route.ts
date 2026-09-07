@@ -1,4 +1,9 @@
-// 管理端单个用户接口：调整用户余额（加/减）或启用/禁用账号
+/**
+ * 作用：管理端调整单个用户：加/减余额、启用/禁用账号（不能禁用自己）。
+ * 位置：components/AdminUsers.tsx。
+ * 输入：路径参数 id；PATCH JSON { addBalance?, subtractBalance?, disabled? }。
+ * 输出：{ ok: true }；金额无效或扣减超额/禁用自己 400，非管理员 403。
+ */
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';

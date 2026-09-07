@@ -1,4 +1,9 @@
-// 计费模块：按 token 用量计算费用、原子扣减/充值余额、事务性结算用量并记录明细
+/**
+ * 作用：按 token 计算费用，原子扣减/充值余额，事务内结算用量并记明细。
+ * 位置：app/api/chat/route.ts、lib/tools/task.ts、app/api/pay/notify/route.ts。
+ * 输入：token 数与单价、userId 与金额，或 settleUsage 的用量对象。
+ * 输出：calcCost→费用字符串；deductBalance→boolean；settleUsage→void（余额不足抛 InsufficientBalanceError）。
+ */
 import { and, eq, gte, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { usageRecords, users } from '@/lib/db/schema';

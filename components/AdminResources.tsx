@@ -1,5 +1,9 @@
-// 管理端资源管理组件：进入页面只加载轻量用户 → 项目 列表（用户分页，两级可折叠）；
-// 展开某个项目时才按需请求该项目文件（带缓存），管理员可预览大图、下载与删除
+/**
+ * 作用：管理端资源浏览，两级折叠查看「用户 → 项目 → 文件」，展开时按需加载，支持预览/下载/删除。
+ * 位置：app/admin/resources/page.tsx。
+ * 输入：无 props；数据来自 GET /api/admin/resources，删除走 DELETE。
+ * 输出：分组资源树表格 JSX（预览时渲染 ImageLightbox）。
+ */
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';

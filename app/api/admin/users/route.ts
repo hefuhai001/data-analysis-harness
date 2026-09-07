@@ -1,4 +1,9 @@
-// 管理端用户接口：分页获取全部用户列表（含余额、角色、禁用状态）
+/**
+ * 作用：管理端用户接口，分页获取全部用户（含余额、角色、禁用状态）。
+ * 位置：components/AdminUsers.tsx。
+ * 输入：GET ?page=&pageSize=（默认每页 10）。
+ * 输出：分页结构，items 为 { id, email, balance, role, disabled, createdAt }；非管理员 403。
+ */
 import { count, desc } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';

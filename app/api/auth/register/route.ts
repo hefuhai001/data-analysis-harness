@@ -1,4 +1,9 @@
-// 注册接口：校验邮箱与密码格式，创建新用户并自动登录
+/**
+ * 作用：注册接口，校验邮箱格式与密码长度，创建普通用户并自动登录。
+ * 位置：components/AuthForm.tsx（mode=register）、app/register/page.tsx。
+ * 输入：POST JSON { email, password（≥6 位） }。
+ * 输出：{ ok: true }；邮箱已注册 409，格式错误 400。
+ */
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';

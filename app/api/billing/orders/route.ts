@@ -1,4 +1,9 @@
-// 订单接口：查询当前用户充值订单列表，并创建新充值订单、生成易支付跳转链接
+/**
+ * 作用：充值订单接口，查询当前用户订单列表，并创建新订单、生成易支付跳转链接。
+ * 位置：components/BillingClient.tsx。
+ * 输入：GET 无参；POST JSON { amount（1-10000） }。
+ * 输出：GET→最近 50 条订单；POST→{ outTradeNo, payUrl }；金额无效 400，未配置支付渠道 503。
+ */
 import { randomUUID } from 'node:crypto';
 import { desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';

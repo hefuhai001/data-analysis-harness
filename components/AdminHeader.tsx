@@ -1,4 +1,9 @@
-// 管理后台顶部导航（client）：模型/设置/用户/订单/资源，当前页选中加粗显示
+/**
+ * 作用：管理后台顶部导航，链接模型/设置/用户/订单/资源/Skills，当前页高亮。
+ * 位置：app/admin/layout.tsx。
+ * 输入：无 props（内部读取 usePathname）。
+ * 输出：导航 JSX。
+ */
 'use client';
 
 import { usePathname } from 'next/navigation';

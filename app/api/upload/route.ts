@@ -1,4 +1,9 @@
-// 文件上传接口：接收用户上传的文件，按系统设置限制大小后保存到所属项目的数据目录
+/**
+ * 作用：文件上传接口，按后台 uploadLimitMb 限制大小后保存到所属项目的数据目录。
+ * 位置：components/ProjectFiles.tsx、components/ChatClient.tsx（上传数据文件）。
+ * 输入：multipart/form-data，字段 file（文件）与 projectId。
+ * 输出：{ ok: true, filename }；超限 413，缺文件/非法项目 400，未登录 401。
+ */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getUser, unauthorized } from '@/lib/auth';

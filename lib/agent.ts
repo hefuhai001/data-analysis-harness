@@ -1,4 +1,9 @@
-// AI 代理核心：构建 OpenAI 兼容模型实例、定义主/子代理系统提示词、获取当前启用的模型
+/**
+ * 作用：构建 OpenAI 兼容模型实例，定义主/子代理系统提示词，选取当前启用模型。
+ * 位置：app/api/chat/route.ts、lib/tools/task.ts、lib/tools/types.ts。
+ * 输入：ModelRow 行配置 / projectId；getEnabledModel 无参数。
+ * 输出：buildModel→LanguageModel；mainSystem*→提示词；SUB_SYSTEM；getEnabledModel→ModelRow|null。
+ */
 import { eq } from 'drizzle-orm';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';

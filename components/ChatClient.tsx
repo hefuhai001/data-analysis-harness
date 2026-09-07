@@ -1,4 +1,9 @@
-// 聊天主界面客户端组件（Vercel Playground 风格）：项目内管理会话列表与历史消息，基于 useChat 完成对话发送、流式渲染与文件上传
+/**
+ * 作用：项目聊天主界面，管理会话列表与历史消息，基于 useChat 完成发送、流式渲染与文件上传。
+ * 位置：app/(site)/projects/[id]/page.tsx。
+ * 输入：props { email, role, balance, modelName, projectId, projectName }；消息 POST /api/chat。
+ * 输出：会话抽屉 + 消息流 + 输入框 + 文件抽屉的完整聊天界面 JSX。
+ */
 'use client';
 
 import { useChat } from '@ai-sdk/react';

@@ -1,4 +1,9 @@
-// Markdown 渲染组件：用 react-markdown + GFM 渲染助手消息（表格/代码/图片），Vercel 风格样式
+/**
+ * 作用：用 react-markdown + GFM 渲染助手消息正文（表格/代码/图片等，Vercel 风格）。
+ * 位置：MessageParts.tsx 渲染文本片段时调用。
+ * 输入：props children（Markdown 字符串）。
+ * 输出：渲染后的 HTML 容器 JSX。
+ */
 'use client';
 
 import ReactMarkdown from 'react-markdown';
