@@ -12,6 +12,7 @@ export default function AdminHeader() {
     { href: '/admin/users', label: '用户', match: (p: string) => p.startsWith('/admin/users') },
     { href: '/admin/orders', label: '订单', match: (p: string) => p.startsWith('/admin/orders') },
     { href: '/admin/resources', label: '资源', match: (p: string) => p.startsWith('/admin/resources') },
+    { href: '/admin/skills', label: 'Skills', match: (p: string) => p.startsWith('/admin/skills') },
   ];
   return (
     <nav className="flex items-center gap-5">
