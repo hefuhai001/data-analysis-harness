@@ -1,20 +1,15 @@
 /**
- * 作用：主题切换按钮，循环 白天 → 黑夜 → 跟随系统；挂载前渲染占位避免闪烁。
- * 位置：AppHeader、登录/注册页。
+ * 作用：主题切换按钮，按实际生效主题在 亮/暗 间二元切换（首次点击必定生效）；
+ *       默认初始值仍为「跟随系统」。挂载前渲染占位避免闪烁。
+ * 位置：AppHeader、登录/注册页、AuthMarketing。
  */
 'use client';
 
 import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 
-const OPTIONS = [
-  { value: 'light', label: '亮色', icon: 'sun' },
-  { value: 'dark', label: '暗色', icon: 'moon' },
-  { value: 'system', label: '跟随系统', icon: 'monitor' },
-] as const;
-
 export default function ThemeToggle({ className = '' }: { className?: string }) {
-  const { theme, setTheme, resolvedTheme } = useTheme();
+  const { setTheme, resolvedTheme, theme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -23,18 +18,18 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
     return <span className={`inline-block h-8 w-8 ${className}`} aria-hidden />;
   }
 
-  const next = () => {
-    const i = OPTIONS.findIndex((o) => o.value === theme);
-    setTheme(OPTIONS[(i + 1) % OPTIONS.length].value);
-  };
-  const current = OPTIONS.find((o) => o.value === theme) ?? OPTIONS[2];
   const isDark = resolvedTheme === 'dark';
+  const systemMode = theme === 'system';
+
+  // 关键修复：以 resolvedTheme（真实生效主题）为基准切换，
+  // 避免从 system(亮) → light 这种"点击但界面无变化"的空转。
+  const toggle = () => setTheme(isDark ? 'light' : 'dark');
 
   return (
     <button
-      onClick={next}
-      title={`当前：${current.label}，点击切换`}
-      aria-label={`切换主题（当前 ${current.label}）`}
+      onClick={toggle}
+      title={systemMode ? `当前：跟随系统（显示为${isDark ? '暗色' : '亮色'}），点击切换` : `点击切换为${isDark ? '亮色' : '暗色'}`}
+      aria-label={`切换主题（当前${systemMode ? '跟随系统' : isDark ? '暗色' : '亮色'}）`}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted transition-colors duration-150 hover:text-foreground ${className}`}
     >
       {isDark ? (
