@@ -10,7 +10,6 @@
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowUp, ChevronLeft, FolderOpen, Loader2, Paperclip, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
 import MessageParts from '@/components/MessageParts';
@@ -23,7 +22,6 @@ export default function ChatClient(props: {
   email: string; role: string; balance: string; modelName: string | null;
   projectId: number; projectName: string;
 }) {
-  const router = useRouter();
   const [convs, setConvs] = useState<Conv[]>([]);
   const [convId, setConvId] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -179,19 +177,6 @@ export default function ChatClient(props: {
               </button>
             </div>
           ))}
-        </div>
-        <div className="border-t border-border pt-3 text-xs text-muted">
-          <p className="truncate">{props.email}</p>
-          <p>余额 ¥{props.balance}</p>
-          <p>模型：{props.modelName ?? '未配置'}</p>
-          <div className="mt-2 flex gap-3">
-            <Link href="/projects" className="transition-colors duration-150 hover:text-foreground">项目</Link>
-            <Link href="/resources" className="transition-colors duration-150 hover:text-foreground">资源中心</Link>
-            <Link href="/billing" className="transition-colors duration-150 hover:text-foreground">账单</Link>
-            {props.role === 'admin' && <Link href="/admin" className="transition-colors duration-150 hover:text-foreground">后台</Link>}
-            <button onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }}
-              className="transition-colors duration-150 hover:text-foreground">退出</button>
-          </div>
         </div>
       </aside>
 
