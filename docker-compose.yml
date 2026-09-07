@@ -20,6 +20,7 @@ services:
   app:
     build: .
     restart: unless-stopped
+    container_name: simple-agent-app
     # 配置全部来自 .env.local（与本地开发共用一份，避免 .env / .env.local 重复维护）
     env_file:
       - .env.local
