@@ -23,9 +23,6 @@ export default function SiteSidebar({ email, role }: { email: string; role: stri
     { href: '/projects', label: '项目', match: (p: string) => p === '/projects' || p.startsWith('/projects/') },
     { href: '/resources', label: '资源中心', match: (p: string) => p.startsWith('/resources') },
     { href: '/billing', label: '账单', match: (p: string) => p.startsWith('/billing') },
-    ...(role === 'admin'
-      ? [{ href: '/admin', label: '管理后台', match: (p: string) => p.startsWith('/admin') }]
-      : []),
   ];
 
   const linkCls = (active: boolean) =>
@@ -66,6 +63,15 @@ export default function SiteSidebar({ email, role }: { email: string; role: stri
         </nav>
 
         <div className="border-t border-border p-3">
+          {/* 管理后台入口：固定在侧栏左下角，仅管理员可见 */}
+          {role === 'admin' && (
+            <Link href="/admin" onClick={() => setOpen(false)}
+              className={`mb-2 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${pathname.startsWith('/admin')
+                ? 'bg-accent-soft font-medium text-accent'
+                : 'text-muted hover:bg-card-hover hover:text-foreground'}`}>
+              管理后台
+            </Link>
+          )}
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="min-w-0">
               <p className="truncate text-xs font-medium" title={email}>{email}</p>
