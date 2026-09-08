@@ -37,6 +37,7 @@ export default function ChatClient(props: {
   // 进入项目后自动选中会话只做一次（避免 StrictMode 双调用或重复刷新列表时反复覆盖用户的选择）
   const autoSelected = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   function selectConv(id: number | null) {
@@ -249,6 +250,7 @@ export default function ChatClient(props: {
               }
               sendWithUploads(text);
               input.value = '';
+              input.style.height = 'auto';
             }}>
             {/* 输入卡片：圆角大卡 + 无边框输入 + 底部工具行 */}
             <div className="rounded-2xl border border-border bg-card px-4 pb-2.5 pt-3.5 shadow-sm transition-colors duration-150 focus-within:border-accent/60">
@@ -260,9 +262,23 @@ export default function ChatClient(props: {
                   ))}
                 </div>
               )}
-              <input name="text"
-                className="min-w-0 bg-transparent px-0.5 text-[15px] outline-none placeholder:text-muted"
-                placeholder="描述你的分析任务，将自动创建新对话…" autoFocus />
+              <textarea name="text" rows={1} ref={inputRef}
+                className="block max-h-48 w-full min-w-0 resize-none bg-transparent px-0.5 text-[15px] leading-relaxed outline-none placeholder:text-muted"
+                placeholder="描述你的分析任务，将自动创建新对话…（Enter 发送，Shift+Enter 换行）"
+                onKeyDown={(e) => {
+                  // 中文输入法选词期间的回车不发送
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                  // Shift+Enter 换行（浏览器默认行为），Enter 发送
+                  if (e.shiftKey) return;
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }}
+                onInput={(e) => {
+                  // 自适应高度：先复位再取 scrollHeight，最大 6 行左右（max-h-48 截断滚动）
+                  const el = e.currentTarget;
+                  el.style.height = 'auto';
+                  el.style.height = `${el.scrollHeight}px`;
+                }} />
               <div className="mt-3 flex items-center gap-1.5">
                 {/* 左侧工具：附件 + 模型信息 */}
                 <input ref={fileRef} type="file" hidden
