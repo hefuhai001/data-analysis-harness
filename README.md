@@ -35,7 +35,7 @@ lib/
 docker/              # 沙箱镜像 Dockerfile 与构建脚本（alpine + python3/pandas/numpy）
 tests/               # Vitest 单元测试
 docs/                # 设计文档与实现计划
-docker-compose.yml   # MySQL + dind + 应用 一键编排
+docker-compose.yml   # 应用一键编排（沙箱直连宿主机 Docker，数据库用外部 MySQL，配置读 .env.local）
 ```
 
 ## 本地开发
@@ -61,14 +61,26 @@ pnpm build   # 生产构建
 
 ## Docker Compose 一键运行
 
+配置唯一来源是 `.env.local`（与本地开发共用一份，**无需再维护 `.env`**）：
+
+```env
+DB_HOST=你的MySQL地址        # 数据库跑在本机就直接填 127.0.0.1，容器内会自动改写
+DB_USER=root
+DB_PASSWORD=你的密码
+DB_NAME=simple_agent
+AUTH_SECRET=一串长随机字符串
+```
+
 ```bash
+# 前置：宿主机 Docker 已以 tcp://2375 暴露，且已构建沙箱镜像
+bash docker/build.sh
+
 docker compose up -d --build
 ```
 
-- 自动完成：MySQL 启动 → dind 守护进程就绪 → 构建沙箱镜像 `agent-sandbox:latest` → 建表（`drizzle-kit push`）→ 启动应用
+- 自动完成：等待数据库可用 → 建表（`drizzle-kit push`，含重试等待）→ 启动应用；沙箱容器直接创建在宿主机 Docker 上（无 Docker-in-Docker）
 - 打开 http://localhost:3000 ，首次启动自动创建管理员（`ADMIN_EMAIL`/`ADMIN_PASSWORD`），登录后在后台添加模型即可使用
-- 数据保存在 named volume（`mysql-data` / `sandbox-data`）；`docker compose down -v` 会清空全部数据
-- 应用不直接使用宿主机 Docker：沙箱容器由 `dind` 服务（需要 `privileged`）的独立守护进程管理，上传的数据通过 `sandbox-data` 卷与沙箱共享（容器内均为 `/data`）
+- 用户上传数据保存在 named volume `sandbox-data`，与沙箱容器共享（容器内均为 `/data`）；`docker compose down -v` 会清空沙箱数据
 
 ## 环境变量
 
@@ -82,7 +94,7 @@ docker compose up -d --build
 | `DATA_DIR` | 用户上传数据目录 | `./data` |
 | `DOCKER_HOST` | Docker 守护进程地址 | `tcp://localhost:2375` |
 
-Compose 额外支持：`MYSQL_ROOT_PASSWORD`、`APP_PORT`（可在项目根目录 `.env` 中覆盖）。
+Compose 额外支持：`APP_PORT`（可在项目根目录 `.env.local` 中覆盖，默认 3000）。
 
 ## 安全说明
 

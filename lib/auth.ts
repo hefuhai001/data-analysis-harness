@@ -5,7 +5,7 @@
  * 输出：hashPassword→哈希串；verifyPassword→boolean；getUser→SessionUser|null；unauthorized/forbidden→Response。
  */
 import { SignJWT, jwtVerify } from 'jose';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
@@ -30,6 +30,21 @@ export async function verifyPassword(pw: string, hash: string) {
   return bcrypt.compare(pw, hash);
 }
 
+/**
+ * 是否给会话 Cookie 加 Secure 标志（Secure Cookie 仅能经 HTTPS 传输）。
+ * 按实际请求协议判断：经 HTTPS（直连或反代 X-Forwarded-Proto=https）才加，
+ * 避免生产 HTTP 部署时浏览器直接丢弃 Cookie 导致登录后刷新掉线。
+ * 可用 AUTH_COOKIE_SECURE=1/0 强制覆盖。
+ */
+async function shouldUseSecureCookie(): Promise<boolean> {
+  const override = process.env.AUTH_COOKIE_SECURE;
+  if (override === '1') return true;
+  if (override === '0') return false;
+  const h = await headers();
+  const proto = h.get('x-forwarded-proto') ?? '';
+  return proto.split(',')[0].trim() === 'https';
+}
+
 export async function createSession(userId: number) {
   const token = await new SignJWT({ uid: userId })
     .setProtectedHeader({ alg: 'HS256' })
@@ -39,7 +54,7 @@ export async function createSession(userId: number) {
   store.set(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: await shouldUseSecureCookie(),
     path: '/',
     maxAge: 60 * 60 * 24 * 7,
   });

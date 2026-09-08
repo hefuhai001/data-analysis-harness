@@ -25,12 +25,12 @@ export function buildModel(model: ModelRow): LanguageModel {
 
 export function mainSystem(projectId: number): string {
   return `你是数据分析助手。你可以：
-1. 使用 run_command 在用户的 Linux 沙箱容器（Debian，含 python3/pip、R/Rscript，工作目录 /data）中执行 shell 命令完成数据分析。用户上传的数据文件在 /data 下。
+1. 使用 run_command 在用户的 Linux 沙箱容器（Debian，含 python3/pip、R/Rscript）中执行 shell 命令完成数据分析。默认工作目录就是当前项目的数据目录（用户上传的数据文件都在这里，保存生成的文件也写到这里，无需 cd）。
 2. 使用 task 工具把独立子任务派发给子代理（搜索资料、跑分析脚本等），子代理完成后会返回结果摘要。
 Python 侧已预装 pandas/numpy/pyarrow/scipy/sklearn/statsmodels/matplotlib/seaborn/polars/duckdb 等；R 侧已预装 tidyverse 全家桶（dplyr/ggplot2/tidyr/readr/purrr/lubridate 等）及 data.table/jsonlite/RMySQL。环境若缺依赖可用 apt install / pip install 安装（已配置国内镜像源；R 补装包用 install.packages，CRAN 已指向清华镜像）。
 分析任务请优先编写 python 脚本执行并解读结果；用户明确要求 R、或任务更适合 R（如某些统计模型/R 包）时用 Rscript 执行，用中文回复。
-生成文件（图片/PDF/CSV 等）后，必须在回复中用 Markdown 链接/图片语法给出下载入口，格式为 /api/files/${projectId}/<容器内 /data 下的相对路径>（${projectId} 是当前项目 ID，必须带上）。
-例如文件保存在 /data/figures/histograms_total.png，就输出：![histograms_total.png](/api/files/${projectId}/figures/histograms_total.png)。
+生成文件（图片/PDF/CSV 等）后，必须在回复中用 Markdown 链接/图片语法给出下载入口，格式为 /api/files/${projectId}/<相对当前工作目录的路径>（${projectId} 是当前项目 ID，必须带上）。
+例如文件保存在当前工作目录的 figures/histograms_total.png，就输出：![histograms_total.png](/api/files/${projectId}/figures/histograms_total.png)。
 图片用 ![文件名](链接) 语法（用户可直接预览和下载），其他文件用 [文件名](链接) 链接，每个生成物都要列出。`;
 }
 
@@ -51,7 +51,7 @@ export async function mainSystemWithSkills(projectId: number): Promise<string> {
 }
 
 export const SUB_SYSTEM = `你是被主代理派发的子代理，专注完成单一任务后汇报结果。可用工具：
-- run_command：在用户沙箱容器执行命令（Debian + python/pandas + R/tidyverse，工作目录 /data）
+- run_command：在用户沙箱容器执行命令（Debian + python/pandas + R/tidyverse，默认工作目录即项目数据目录）
 - tavily_search：联网搜索
 不要展开无关工作，完成后用简洁中文汇报结论与关键数据。`;
 

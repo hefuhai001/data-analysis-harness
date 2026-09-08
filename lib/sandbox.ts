@@ -83,6 +83,35 @@ function enqueue<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
+/**
+ * 沙箱 /data 挂载配置：
+ * - 设置了 SANDBOX_VOLUME（compose 部署场景）：与 app 容器共享同名 named volume，
+ *   挂载在 /data（卷根），沙箱工作目录为 /data/<userId>/<projectId>（与文件接口目录约定对齐）
+ * - 未设置（本地 pnpm dev 直连宿主机 Docker）：按 DATA_DIR 换算 bind 路径
+ *   （Windows/WSL 场景自动转换为 /mnt/<drive> 形式），整个目录即项目目录，工作目录 /data
+ */
+function dataBinds(ctx: SandboxCtx): string[] {
+  const vol = process.env.SANDBOX_VOLUME;
+  if (vol) return [`${vol}:/data:rw`];
+  return [`${dataDir(ctx)}:/data:rw`];
+}
+
+/** 共享卷模式下沙箱的项目工作目录；bind 模式返回 null（工作目录即挂载点 /data） */
+function sandboxWorkDir(ctx: SandboxCtx): string | null {
+  if (!process.env.SANDBOX_VOLUME) return null;
+  return `/data/${ctx.userId}/${ctx.projectId}`;
+}
+
+async function execIn(container: Docker.Container, cmd: string): Promise<void> {
+  const exec = await container.exec({ Cmd: ['sh', '-c', cmd], AttachStdout: false, AttachStderr: false });
+  const stream = await exec.start({ hijack: true, stdin: false });
+  await new Promise<void>((resolve) => {
+    stream.on('end', resolve);
+    stream.on('close', resolve);
+    stream.on('error', resolve);
+  });
+}
+
 async function ensureContainer(ctx: SandboxCtx) {
   const name = containerName(ctx);
   const containers = await docker.listContainers({ all: true });
@@ -101,7 +130,7 @@ async function ensureContainer(ctx: SandboxCtx) {
         HostConfig: {
           Memory: 2 * 1024 * 1024 * 1024,
           NanoCpus: 1e9,
-          Binds: [`${dataDir(ctx)}:/data:rw`],
+          Binds: dataBinds(ctx),
         },
         WorkingDir: '/data',
       });
@@ -114,6 +143,9 @@ async function ensureContainer(ctx: SandboxCtx) {
   }
   const info = await container.inspect();
   if (!info.State.Running) await container.start();
+  // 共享卷模式：确保项目目录存在（工作目录与文件接口对齐）
+  const workDir = sandboxWorkDir(ctx);
+  if (workDir) await execIn(container, `mkdir -p '${workDir}'`);
   return container;
 }
 
@@ -139,7 +171,9 @@ export async function runCommand(ctx: SandboxCtx, command: string, timeoutSecond
     lastUsed.set(key, Date.now());
     const exec = await container.exec({
       Cmd: ['sh', '-c', command],
-      AttachStdout: true, AttachStderr: true, WorkingDir: '/data',
+      AttachStdout: true, AttachStderr: true,
+      // 共享卷模式下工作目录为项目目录（与文件接口 /api/files/<projectId>/ 的目录约定对齐）
+      WorkingDir: sandboxWorkDir(ctx) ?? '/data',
     });
     const stream = await exec.start({ hijack: true, stdin: false });
     const capture = createOutputCapture();
