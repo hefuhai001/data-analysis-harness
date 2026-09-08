@@ -8,7 +8,7 @@ import { eq } from 'drizzle-orm';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
 import { db } from '@/lib/db';
-import { models } from '@/lib/db/schema';
+import { models, users } from '@/lib/db/schema';
 import { getSetting } from '@/lib/settings';
 import { listEnabledSkills } from '@/lib/skills';
 
@@ -55,8 +55,26 @@ export const SUB_SYSTEM = `你是被主代理派发的子代理，专注完成�
 - tavily_search：联网搜索
 不要展开无关工作，完成后用简洁中文汇报结论与关键数据。`;
 
-export async function getEnabledModel(): Promise<ModelRow | null> {
+/** 列出全部启用模型（供用户选择，不含 apiKey 等敏感字段） */
+export async function listEnabledModels(): Promise<Array<Pick<ModelRow, 'id' | 'name' | 'displayName' | 'inputPrice' | 'outputPrice'>>> {
+  return db.select({
+    id: models.id, name: models.name, displayName: models.displayName,
+    inputPrice: models.inputPrice, outputPrice: models.outputPrice,
+  }).from(models).where(eq(models.enabled, true));
+}
+
+/**
+ * 选取当前生效模型：优先用户偏好（须为启用模型），否则管理员默认，否则首个启用模型。
+ * @param userId 用户 ID（传入时应用其偏好模型）
+ */
+export async function getEnabledModel(userId?: number): Promise<ModelRow | null> {
   const rows = await db.select().from(models).where(eq(models.enabled, true));
+  if (rows.length === 0) return null;
+  if (userId) {
+    const [u] = await db.select({ preferredModelId: users.preferredModelId }).from(users).where(eq(users.id, userId));
+    const pref = rows.find((m) => m.id === u?.preferredModelId);
+    if (pref) return pref;
+  }
   const defaultId = Number(await getSetting('defaultModelId'));
   return rows.find((m) => m.id === defaultId) ?? rows[0] ?? null;
 }

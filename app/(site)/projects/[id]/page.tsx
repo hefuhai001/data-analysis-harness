@@ -18,7 +18,7 @@ export default async function ProjectChatPage({ params }: { params: Promise<{ id
   if (!Number.isInteger(projectId) || projectId <= 0) redirect('/projects');
   const project = await getOwnedProject(user.id, projectId);
   if (!project) redirect('/projects');
-  const model = await getEnabledModel();
+  const model = await getEnabledModel(user.id);
   return (
     <ChatClient
       email={user.email}

@@ -15,6 +15,8 @@ export const users = mysqlTable('users', {
   balance: decimal('balance', { precision: 12, scale: 6 }).notNull().default('0'),
   role: varchar('role', { length: 16 }).notNull().default('user'),
   disabled: boolean('disabled').notNull().default(false),
+  /** 用户自行选择的偏好模型（null = 跟随管理员默认模型） */
+  preferredModelId: bigint('preferred_model_id', { mode: 'number' }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 

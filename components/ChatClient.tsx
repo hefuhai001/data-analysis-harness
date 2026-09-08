@@ -11,13 +11,73 @@ import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUp, ChevronLeft, FolderOpen, Loader2, Paperclip, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, ChevronLeft, FolderOpen, Loader2, Paperclip, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
 import { useConfirm } from '@/components/ConfirmProvider';
 import MessageParts from '@/components/MessageParts';
 import ProjectFiles from '@/components/ProjectFiles';
 
 interface Conv { id: number; title: string; }
 interface StoredMsg { id: number; role: string; parts: unknown; }
+interface ModelOption { id: number; displayName: string; }
+
+/** 模型选择下拉：展示当前生效模型，点击展开启用模型清单，选择后保存为用户偏好 */
+function ModelPicker({ current, options, onSelect, loading }: {
+  current: string;
+  options: ModelOption[];
+  onSelect: (id: number) => void;
+  loading: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // 点击外部收起
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        disabled={options.length === 0}
+        title={options.length === 0 ? current : '切换模型'}
+        className="badge max-w-48 cursor-pointer truncate transition-colors duration-150 hover:text-foreground disabled:cursor-default">
+        <Sparkles size={12} strokeWidth={1.8} aria-hidden />
+        <span className="truncate">{current}</span>
+        {options.length > 0 && (
+          <ChevronDown size={12} strokeWidth={2}
+            className={`shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
+        )}
+      </button>
+
+      {open && (
+        <div className="card card-elevated absolute bottom-full left-0 z-50 mb-2 w-64 overflow-hidden rounded-xl p-1.5">
+          <p className="mono-label px-2.5 py-1.5">选择模型</p>
+          <div className="flex flex-col">
+            {loading ? (
+              <p className="px-2.5 py-2 text-xs text-muted">加载中…</p>
+            ) : options.map((m) => (
+              <button key={m.id} type="button"
+                onClick={() => { onSelect(m.id); setOpen(false); }}
+                className={`flex items-center justify-between rounded-md px-2.5 py-1.5 text-xs transition-colors duration-150 ${
+                  m.displayName === current
+                    ? 'bg-accent-soft font-medium text-accent'
+                    : 'text-muted hover:bg-card-hover hover:text-foreground'
+                }`}>
+                <span className="truncate" title={m.displayName}>{m.displayName}</span>
+                {m.displayName === current && <Check size={13} strokeWidth={2} aria-hidden />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ChatClient(props: {
   email: string; role: string; balance: string; modelName: string | null;
@@ -31,6 +91,10 @@ export default function ChatClient(props: {
   const [sidebarOpen, setSidebarOpen] = useState(false); // 移动端会话抽屉开关
   const [filesOpen, setFilesOpen] = useState(false); // <lg 下项目文件抽屉开关
   const [filesSignal, setFilesSignal] = useState(0); // 递增触发项目文件面板自动刷新
+  // 用户模型偏好：清单 + 当前选择
+  const [modelOptions, setModelOptions] = useState<ModelOption[]>([]);
+  const [preferredModelId, setPreferredModelId] = useState<number | null>(null);
+  const [modelLoading, setModelLoading] = useState(true);
   const pendingUploads = useRef<string[]>([]);
   // 会话 id 的 ref 镜像：useChat 请求体每次发请求时实时读取，保证「新建会话后立即发送」也能带上最新 id
   const convIdRef = useRef<number | null>(null);
@@ -109,6 +173,31 @@ export default function ChatClient(props: {
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
   useEffect(() => { loadConvs(); }, []);
+
+  // 加载启用模型清单与当前偏好
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
+  useEffect(() => {
+    fetch('/api/user/model')
+      .then((r) => (r.ok ? r.json() : { models: [], preferredModelId: null }))
+      .then((d) => {
+        setModelOptions(d.models ?? []);
+        setPreferredModelId(d.preferredModelId ?? null);
+      })
+      .catch(() => setModelOptions([]))
+      .finally(() => setModelLoading(false));
+  }, []);
+
+  /** 切换偏好模型：保存到服务端，乐观更新本地选中态 */
+  async function selectModel(id: number) {
+    const prev = preferredModelId;
+    setPreferredModelId(id);
+    const res = await fetch('/api/user/model', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modelId: id }),
+    });
+    if (!res.ok) setPreferredModelId(prev); // 保存失败回滚
+  }
 
   async function deleteConv(id: number, title: string) {
     if (!(await confirmDialog({
@@ -287,10 +376,13 @@ export default function ChatClient(props: {
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground">
                   {uploading ? <Loader2 size={16} strokeWidth={1.8} className="animate-spin" aria-hidden /> : <Paperclip size={16} strokeWidth={1.8} aria-hidden />}
                 </button>
-                <span className="badge max-w-48 truncate" title={props.modelName ?? '未配置模型'}>
-                  <Sparkles size={12} strokeWidth={1.8} aria-hidden />
-                  {props.modelName ?? '未配置模型'}
-                </span>
+                <ModelPicker
+                  current={modelOptions.find((m) => m.id === preferredModelId)?.displayName
+                    ?? props.modelName ?? '未配置模型'}
+                  options={modelOptions}
+                  onSelect={selectModel}
+                  loading={modelLoading}
+                />
 
                 {/* 右侧：圆形发送/停止按钮 */}
                 <div className="ml-auto flex items-center">

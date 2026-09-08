@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   if (Number(user.balance) <= 0) {
     return Response.json({ error: '余额不足，请先充值' }, { status: 402 });
   }
-  const model = await getEnabledModel();
+  const model = await getEnabledModel(user.id);
   if (!model) return Response.json({ error: '管理员尚未配置可用模型' }, { status: 503 });
 
   const [conv] = await db.select().from(conversations).where(eq(conversations.id, conversationId));
