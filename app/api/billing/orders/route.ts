@@ -5,16 +5,23 @@
  * 输出：GET→最近 50 条订单；POST→{ outTradeNo, payUrl }；金额无效 400，未配置支付渠道 503。
  */
 import { randomUUID } from 'node:crypto';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, lt } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { orders } from '@/lib/db/schema';
 import { getUser, unauthorized } from '@/lib/auth';
 import { getAllSettings } from '@/lib/settings';
 import { buildPayUrl } from '@/lib/epay';
+import { PENDING_EXPIRE_MS } from '@/lib/billing';
 
 export async function GET() {
   const user = await getUser();
   if (!user) return unauthorized();
+  // 惰性过期：超过时限仍未支付的订单自动置为已取消
+  await db.update(orders).set({ status: 'cancelled' }).where(and(
+    eq(orders.userId, user.id),
+    eq(orders.status, 'pending'),
+    lt(orders.createdAt, new Date(Date.now() - PENDING_EXPIRE_MS)),
+  ));
   const rows = await db.select().from(orders)
     .where(eq(orders.userId, user.id)).orderBy(desc(orders.id)).limit(50);
   return Response.json(rows);

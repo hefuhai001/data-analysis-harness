@@ -57,6 +57,15 @@ export default function BillingClient() {
     window.location.assign(data.payUrl);
   }
 
+  // 继续支付：为待支付订单重建支付链接并跳转
+  async function continuePay(id: number) {
+    setMsg('');
+    const res = await fetch(`/api/billing/orders/${id}/pay`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) { setMsg(data.error); loadOrders(); return; }
+    window.location.assign(data.payUrl);
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       {/* 页头：大标题 + 右侧主操作 */}
@@ -112,6 +121,7 @@ export default function BillingClient() {
                 <th className="px-4 py-3 text-left font-normal text-muted">金额</th>
                 <th className="px-4 py-3 text-left font-normal text-muted">状态</th>
                 <th className="px-4 py-3 text-left font-normal text-muted">时间</th>
+                <th className="px-4 py-3 text-right font-normal text-muted">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -124,6 +134,10 @@ export default function BillingClient() {
                       <span className="inline-flex items-center gap-1.5 text-success">
                         <span className="h-1.5 w-1.5 rounded-full bg-success" />已支付
                       </span>
+                    ) : o.status === 'cancelled' ? (
+                      <span className="inline-flex items-center gap-1.5 text-muted">
+                        <span className="h-1.5 w-1.5 rounded-full bg-muted" />已取消
+                      </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 text-warning">
                         <span className="h-1.5 w-1.5 rounded-full bg-warning" />待支付
@@ -131,10 +145,20 @@ export default function BillingClient() {
                     )}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-muted">{new Date(o.createdAt).toLocaleString()}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
+                    {o.status === 'pending' && (
+                      <button
+                        onClick={() => continuePay(o.id)}
+                        className="rounded-md border border-accent px-2 py-1 text-xs text-accent transition-colors duration-150 hover:bg-accent/10"
+                      >
+                        继续支付
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
               {orders.length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-8 text-center text-muted">暂无订单</td></tr>
+                <tr><td colSpan={5} className="px-4 py-8 text-center text-muted">暂无订单</td></tr>
               )}
             </tbody>
           </table>

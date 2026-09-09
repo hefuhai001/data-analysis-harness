@@ -12,6 +12,9 @@ export class InsufficientBalanceError extends Error {
   constructor() { super('余额不足，请充值'); }
 }
 
+/** 待支付订单过期时长：超过则自动取消（订单查询时惰性触发，继续支付接口同样校验） */
+export const PENDING_EXPIRE_MS = 2 * 60 * 60 * 1000;
+
 /** 返回固定 6 位小数字符串，避免浮点误差 */
 export function calcCost(
   inputTokens: number, outputTokens: number,
