@@ -1,6 +1,6 @@
 /**
  * 作用：把 DATA_DIR 下的存量文件迁移到 MinIO（key 保持 u{userId}/p{projectId}/文件名 结构）。
- * 运行：npx tsx scripts/migrate-to-minio.ts（读取 .env.local，幂等可重复执行）
+ * 运行：npx tsx scripts/migrate-to-minio.mts（读取 .env.local，幂等可重复执行）
  * 校验：迁移后逐文件 statObject 比对大小，输出汇总。
  */
 import { config } from 'dotenv';

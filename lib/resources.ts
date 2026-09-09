@@ -19,12 +19,13 @@ export function safeRelPath(relPath: string): boolean {
 }
 
 /**
- * 递归列出用户数据（可指定子目录，如 p{projectId}）下所有文件，按 mtime 倒序。
- * 返回的 path 相对「用户目录」（指定 subdir 时相对该子目录），
+ * 递归列出用户数据（可指定项目 ID）下所有文件，按 mtime 倒序。
+ * 返回的 path 相对「用户目录」（指定 projectId 时相对该项目目录），
  * 与 /api/files/<projectId>/<path> 的链接约定对齐（不含项目前缀）。
+ * 注意：存储 key 中项目段带 p 前缀（u{uid}/p{pid}/文件名），此处统一补齐。
  */
-export async function listUserFiles(userId: number | string, subdir?: string): Promise<ResourceFile[]> {
-  const prefix = `u${userId}/${subdir ? `${subdir}/` : ''}`;
+export async function listUserFiles(userId: number | string, projectId?: number | string): Promise<ResourceFile[]> {
+  const prefix = `u${userId}/${projectId !== undefined ? `p${projectId}/` : ''}`;
   const all = await getStorage().listPrefix(prefix);
   return all.map((f) => ({ ...f, path: f.path.slice(prefix.length) }));
 }

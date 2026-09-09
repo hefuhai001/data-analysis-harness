@@ -49,7 +49,7 @@ describe('listUserFiles', () => {
     await writeFile(join(dir, 'u1', 'p1', 'data.csv'), 'a,b');
     await writeFile(join(dir, 'u1', 'p1', 'figures', 'a.png'), 'png');
 
-    const files = await listUserFiles(1, 'p1');
+    const files = await listUserFiles(1, '1');
     expect(files.map((f) => f.path).sort()).toEqual(['data.csv', 'figures/a.png']);
     // 不带 subdir：路径相对用户目录，含 p{id} 前缀
     const all = await listUserFiles(1);

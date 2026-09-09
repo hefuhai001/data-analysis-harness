@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createReadStream } from 'node:fs';
 import { mkdir, readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { Client } from 'minio';
+import type { Client } from 'minio';
 
 export interface StorageFile {
   path: string; // 相对存储根的 key（/ 分隔），如 u1/p1/a.png
@@ -91,24 +91,26 @@ function minioConf() {
   };
 }
 
-// 惰性创建全局单例（Next.js dev 热重载与多模块共享）
-const globalForStorage = globalThis as unknown as { __minioClient?: Client };
-function minioClient(): Client {
-  if (!globalForStorage.__minioClient) {
+// 惰性创建全局单例。注意：minio v8 是带顶层 await 的纯 ESM 包，不能 require()，
+// Next.js 服务端（serverExternalPackages）运行在 CJS 上下文，必须用动态 import() 加载
+const globalForStorage = globalThis as unknown as { __minioClient?: Promise<Client> };
+async function minioClient(): Promise<Client> {
+  globalForStorage.__minioClient ??= (async () => {
     const conf = minioConf();
-    globalForStorage.__minioClient = new Client({
+    const { Client } = await import('minio');
+    return new Client({
       endPoint: conf.endPoint, port: conf.port,
       accessKey: conf.accessKey, secretKey: conf.secretKey,
       useSSL: conf.useSSL,
     });
-  }
+  })();
   return globalForStorage.__minioClient;
 }
 
 let bucketReady = false;
 async function ensureBucket(bucket: string) {
   if (bucketReady) return;
-  const client = minioClient();
+  const client = await minioClient();
   if (!(await client.bucketExists(bucket).catch(() => false))) {
     await client.makeBucket(bucket, '');
   }
@@ -119,12 +121,12 @@ const minioDriver: StorageDriver = {
   async putObject(key, data) {
     const { bucket } = minioConf();
     await ensureBucket(bucket);
-    await minioClient().putObject(bucket, key, data);
+    await (await minioClient()).putObject(bucket, key, data);
   },
   async getObjectStream(key) {
     const { bucket } = minioConf();
     try {
-      return (await minioClient().getObject(bucket, key)) as unknown as ReadableStream;
+      return (await (await minioClient()).getObject(bucket, key)) as unknown as ReadableStream;
     } catch (e) {
       if ((e as { code?: string }).code === 'NoSuchKey') return null;
       throw e;
@@ -134,7 +136,8 @@ const minioDriver: StorageDriver = {
     const { bucket } = minioConf();
     await ensureBucket(bucket);
     const out: StorageFile[] = [];
-    const stream = minioClient().listObjectsV2(bucket, prefix, true);
+    const client = await minioClient();
+    const stream = client.listObjectsV2(bucket, prefix, true);
     for await (const item of stream) {
       if (item.name) {
         out.push({
@@ -148,22 +151,24 @@ const minioDriver: StorageDriver = {
   },
   async deleteObject(key) {
     const { bucket } = minioConf();
+    const client = await minioClient();
     try {
-      await minioClient().statObject(bucket, key);
+      await client.statObject(bucket, key);
     } catch {
       return false;
     }
-    await minioClient().removeObject(bucket, key);
+    await client.removeObject(bucket, key);
     return true;
   },
   async deletePrefix(prefix) {
     const { bucket } = minioConf();
+    const client = await minioClient();
     const keys: string[] = [];
-    const stream = minioClient().listObjectsV2(bucket, prefix, true);
+    const stream = client.listObjectsV2(bucket, prefix, true);
     for await (const item of stream) {
       if (item.name) keys.push(item.name);
     }
-    if (keys.length > 0) await minioClient().removeObjects(bucket, keys);
+    if (keys.length > 0) await client.removeObjects(bucket, keys);
   },
 };
 
