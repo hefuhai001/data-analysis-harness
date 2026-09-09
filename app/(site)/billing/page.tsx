@@ -1,11 +1,11 @@
 /**
- * 作用：账单页，渲染余额、充值与用量的客户端组件。
- * 位置：路由 /billing。
+ * 作用：账单页旧路由，统一收敛到工作台 SPA（视图切换）。
+ * 位置：路由 /billing → redirect /projects?view=billing。
  * 输入：无。
- * 输出：<BillingClient /> JSX。
+ * 输出：重定向响应；未登录由 (site)/layout 先行处理。
  */
-import BillingClient from '@/components/BillingClient';
+import { redirect } from 'next/navigation';
 
 export default function BillingPage() {
-  return <BillingClient />;
+  redirect('/projects?view=billing');
 }

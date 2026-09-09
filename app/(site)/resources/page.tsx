@@ -1,11 +1,11 @@
 /**
- * 作用：资源中心页，渲染资源中心客户端组件。
- * 位置：路由 /resources。
+ * 作用：资源中心旧路由，统一收敛到工作台 SPA（视图切换）。
+ * 位置：路由 /resources → redirect /projects?view=resources。
  * 输入：无。
- * 输出：<ResourceCenter /> JSX（内边距由组件内部统一控制）。
+ * 输出：重定向响应；未登录由 (site)/layout 先行处理。
  */
-import ResourceCenter from '@/components/ResourceCenter';
+import { redirect } from 'next/navigation';
 
 export default function ResourcesPage() {
-  return <ResourceCenter />;
+  redirect('/projects?view=resources');
 }
