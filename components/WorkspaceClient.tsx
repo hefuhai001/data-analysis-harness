@@ -242,6 +242,7 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
   useEffect(() => { loadProjects(); }, [loadProjects]);
 
   async function openConv(id: number) {
+    setView('chat'); // 其他视图（资源中心/账单）下点会话需切回聊天视图
     selectConv(id);
     const res = await fetch(`/api/conversations/${id}`);
     if (res.ok) {
@@ -267,6 +268,7 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
     setExpandedIds((s) => new Set(s).add(id));
     const isSwitch = selectedProjectId !== id;
     setSelectedProjectId(id);
+    setView('chat');
     if (!isSwitch) return;
     autoSelected.current = false;
     selectConv(null);
