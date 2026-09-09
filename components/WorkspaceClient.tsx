@@ -433,8 +433,13 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
     try { await navigator.clipboard.writeText(msgText(messages[idx])); } catch { /* 剪贴板不可用则忽略 */ }
   }
 
-  /** 删除用户消息：已入库的消息（纯数字 id）调用接口真实删除；本会话新发的未入库消息仅移除视图 */
+  /** 删除用户消息：确认后执行；已入库的消息（纯数字 id）调用接口真实删除，未入库消息仅移除视图 */
   async function deleteMessage(idx: number) {
+    if (!(await confirmDialog({
+      title: '删除这条消息？',
+      description: '删除后不可恢复。',
+      confirmText: '删除',
+    }))) return;
     const target = messages[idx];
     const mid = Number(target.id);
     if (Number.isInteger(mid) && mid > 0) {
