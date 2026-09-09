@@ -14,8 +14,8 @@ import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-  ArrowUp, Check, ChevronDown, ChevronLeft, Database, FolderKanban, FolderOpen,
-  Loader2, MessageSquare, PanelLeftClose, PanelLeftOpen, Paperclip,
+  ArrowUp, Check, ChevronDown, ChevronLeft, Copy, Database, FolderKanban, FolderOpen,
+  Loader2, MessageSquare, PanelLeftClose, PanelLeftOpen, Paperclip, Pencil,
   Plus, ReceiptText, ShieldCheck, Sparkles, Square, Trash2,
 } from 'lucide-react';
 import { useConfirm, usePrompt } from './ConfirmProvider';
@@ -411,6 +411,39 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
     }
   }
 
+  /** 提取消息的纯文本（用户消息操作按钮用） */
+  function msgText(m: UIMessage): string {
+    return m.parts.filter((p) => p.type === 'text').map((p) => (p as { text: string }).text).join('');
+  }
+
+  /** 编辑用户消息：文本回填输入框，并截断该条及之后的消息（重新发送即修改） */
+  function editMessage(idx: number) {
+    const text = msgText(messages[idx]);
+    setMessages(messages.slice(0, idx));
+    const el = inputRef.current;
+    if (el) {
+      el.value = text;
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+      el.focus();
+    }
+  }
+
+  async function copyMessage(idx: number) {
+    try { await navigator.clipboard.writeText(msgText(messages[idx])); } catch { /* 剪贴板不可用则忽略 */ }
+  }
+
+  /** 删除用户消息：已入库的消息（纯数字 id）调用接口真实删除；本会话新发的未入库消息仅移除视图 */
+  async function deleteMessage(idx: number) {
+    const target = messages[idx];
+    const mid = Number(target.id);
+    if (Number.isInteger(mid) && mid > 0) {
+      const res = await fetch(`/api/messages/${mid}`, { method: 'DELETE' });
+      if (!res.ok) return; // 删除失败则保留，避免前后端状态不一致
+    }
+    setMessages(messages.filter((_, i) => i !== idx));
+  }
+
   function sendWithUploads(text: string) {
     let final = text;
     if (pendingUploads.current.length > 0) {
@@ -612,12 +645,30 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
                 {messages.length === 0 && (
                   <p className="mt-24 text-center text-sm text-muted">上传数据文件或直接输入分析需求</p>
                 )}
-                {messages.map((m) => (
+                {messages.map((m, i) => (
                   <div key={m.id} className="mb-6 min-w-0">
                     {m.role === 'user' ? (
-                      <div className="flex justify-end">
+                      <div className="group flex flex-col items-end">
                         <div className="max-w-[85%] min-w-0 rounded-lg bg-foreground px-4 py-2.5 text-left text-[15px] text-background sm:max-w-[75%]">
                           <MessageParts parts={m.parts} />
+                        </div>
+                        {/* 气泡下方操作条：编辑 / 复制 / 删除（悬停显示） */}
+                        <div className="mt-1 flex gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                          <button title="编辑（文本回填输入框，重新发送即修改）" aria-label="编辑"
+                            onClick={() => editMessage(i)}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground">
+                            <Pencil size={13} strokeWidth={1.8} aria-hidden />
+                          </button>
+                          <button title="复制" aria-label="复制"
+                            onClick={() => copyMessage(i)}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground">
+                            <Copy size={13} strokeWidth={1.8} aria-hidden />
+                          </button>
+                          <button title="删除" aria-label="删除"
+                            onClick={() => deleteMessage(i)}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-danger/10 hover:text-danger">
+                            <Trash2 size={13} strokeWidth={1.8} aria-hidden />
+                          </button>
                         </div>
                       </div>
                     ) : (
