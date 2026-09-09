@@ -241,9 +241,15 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
   useEffect(() => { loadProjects(); }, [loadProjects]);
 
-  async function openConv(id: number) {
+  async function openConv(id: number, projectId?: number) {
     setView('chat'); // 其他视图（资源中心/账单）下点会话需切回聊天视图
     selectConv(id);
+    // 从其他项目的会话列表点入时，同步切换项目（文件面板/上传目录随之切换）
+    if (projectId != null && projectId !== selectedProjectId) {
+      setSelectedProjectId(projectId);
+      localStorage.setItem('sa:lastProject', String(projectId));
+    }
+    localStorage.setItem('sa:lastConv', String(id));
     const res = await fetch(`/api/conversations/${id}`);
     if (res.ok) {
       const data = await res.json();
@@ -258,8 +264,9 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
   }
 
   /** 选中项目：切换其展开状态；选中并加载会话（已选中的项目仅切换展开） */
-  async function selectProject(id: number) {
+  async function selectProject(id: number, restoreConvId?: number) {
     setMobileOpen(false);
+    localStorage.setItem('sa:lastProject', String(id));
     // 已展开过则仅切换折叠，不影响当前选中项
     if (expandedIds.has(id) && selectedProjectId === id) {
       setExpandedIds((s) => { const n = new Set(s); n.delete(id); return n; });
@@ -273,26 +280,39 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
     autoSelected.current = false;
     selectConv(null);
     setMessages([]);
-    if (convsByProject[id]) return; // 已有缓存
-    const res = await fetch(`/api/conversations?projectId=${id}`);
-    if (!res.ok) return;
-    const list: Conv[] = await res.json();
-    setConvsByProject((c) => ({ ...c, [id]: list }));
+    // 有缓存用缓存，否则拉取（list 为本次实际数据，避免读到 setState 前的旧闭包值）
+    let list = convsByProject[id];
+    if (!list) {
+      const res = await fetch(`/api/conversations?projectId=${id}`);
+      if (!res.ok) return;
+      list = await res.json();
+      setConvsByProject((c) => ({ ...c, [id]: list }));
+    }
+    // 恢复场景：优先还原上次的会话；否则自动打开最近一次
+    if (restoreConvId && list.some((c) => c.id === restoreConvId)) {
+      await openConv(restoreConvId);
+      return;
+    }
     if (!autoSelected.current && convIdRef.current === null && list.length > 0) {
       autoSelected.current = true;
       await openConv(list[0].id);
     }
   }
 
-  // URL 预选项目 / 视图（/projects?project=id&view=resources，兼容旧路由链接）
+  // 首次挂载：URL 参数优先，其次恢复上次选中的项目与会话（刷新后保持现场）
   // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 实际发生在 await 之后
   useEffect(() => {
     const q = Number(searchParams.get('project'));
-    if (Number.isInteger(q) && q > 0) selectProject(q);
     const v = searchParams.get('view');
     if (v === 'resources' || v === 'billing') setView(v);
+    const savedP = Number(localStorage.getItem('sa:lastProject'));
+    const savedC = Number(localStorage.getItem('sa:lastConv'));
+    const pid = Number.isInteger(q) && q > 0 ? q : savedP > 0 ? savedP : 0;
+    if (pid > 0) {
+      selectProject(pid, Number.isInteger(savedC) && savedC > 0 ? savedC : undefined);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, []);
 
   async function newConversation(projectId?: number) {
     const pid = projectId ?? selectedProjectId;
@@ -308,6 +328,8 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
     setExpandedIds((s) => new Set(s).add(pid));
     setSelectedProjectId(pid);
     selectConv(conv.id);
+    localStorage.setItem('sa:lastProject', String(pid));
+    localStorage.setItem('sa:lastConv', String(conv.id));
     setMessages([]);
     setMobileOpen(false);
     return conv.id;
@@ -325,7 +347,10 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
       ...c,
       [selectedProjectId]: (c[selectedProjectId] ?? []).filter((x: Conv) => x.id !== id),
     }));
-    if (convId === id) { selectConv(null); setMessages([]); }
+    if (convId === id) {
+      selectConv(null); setMessages([]);
+      localStorage.removeItem('sa:lastConv');
+    }
   }
 
   async function deleteProject(p: Project) {
@@ -341,6 +366,8 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
       if (selectedProjectId === p.id) {
         setSelectedProjectId(null);
         selectConv(null); setMessages([]);
+        localStorage.removeItem('sa:lastProject');
+        localStorage.removeItem('sa:lastConv');
       }
     }
   }
@@ -473,7 +500,7 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
                         </button>
                         {(convsByProject[p.id] ?? []).map((c) => (
                           <div key={c.id}
-                            onClick={() => openConv(c.id)}
+                            onClick={() => openConv(c.id, p.id)}
                             className={`group flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors duration-150 ${
                               c.id === convId ? 'bg-card-hover font-medium text-foreground' : 'text-muted hover:bg-card-hover hover:text-foreground'
                             }`}>
@@ -695,10 +722,10 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
         )}
       </main>
 
-      {/* 项目文件面板：聊天视图下选中项目后 ≥lg 右侧常驻 */}
+      {/* 项目文件面板：聊天视图下选中项目后 ≥lg 右侧常驻（key 绑定项目，切换时强制刷新） */}
       {view === 'chat' && selectedProjectId && hasSelection && (
         <div className="hidden w-72 shrink-0 border-l border-border lg:flex">
-          <ProjectFiles projectId={selectedProjectId} signal={filesSignal} />
+          <ProjectFiles key={selectedProjectId} projectId={selectedProjectId} signal={filesSignal} />
         </div>
       )}
       {view === 'chat' && selectedProjectId && hasSelection && (
