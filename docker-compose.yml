@@ -33,6 +33,9 @@ services:
       DOCKER_HOST: tcp://host.docker.internal:2375
       # 沙箱与 app 容器共享此 named volume（不依赖宿主机文件路径）
       SANDBOX_VOLUME: sandbox-data
+      # 容器内访问宿主机上的 MinIO 用 host.docker.internal；
+      # .env.local 里的 MINIO_ENDPOINT 供宿主机侧 pnpm dev 使用（localhost），在此被覆盖
+      MINIO_ENDPOINT: host.docker.internal
     extra_hosts:
       # Linux 宿主机上让 host.docker.internal 指向宿主机（Docker Desktop 原生支持）
       - "host.docker.internal:host-gateway"
