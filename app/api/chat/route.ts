@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       system: await mainSystemWithSkills(conv.projectId ?? 0),
       messages: await convertToModelMessages(messages),
       tools: mainTools(ctx),
-      stopWhen: stepCountIs(25),
+      stopWhen: stepCountIs(50),
       abortSignal: controller.signal,
       onStepFinish: async (step) => {
         const { usage } = step;
