@@ -119,21 +119,42 @@ export default function ChatClient(props: {
     transport: new DefaultChatTransport({ api: '/api/chat' }),
   });
 
-  // 监听滚动：距底部 <80px 视为贴底（自动跟随），向上翻阅则暂停，避免流式输出把视口拽回去
+  // 监听滚动：距底部 <80px 视为贴底（自动跟随）；用户向上滚（滚轮/触摸）立即解除跟随，
+  // 避免流式输出把视口拽回去
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const onScroll = () => {
       stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     };
+    const onUserScrollUp = () => { stickToBottom.current = false; };
     el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
+    // wheel deltaY<0 = 向上滚；touchmove 向上滑同理。比"滚动位置阈值"更早、更准确地捕捉用户意图
+    const onWheel = (e: WheelEvent) => { if (e.deltaY < 0) onUserScrollUp(); };
+    let lastTouchY = 0;
+    const onTouchStart = (e: TouchEvent) => { lastTouchY = e.touches[0].clientY; };
+    const onTouchMove = (e: TouchEvent) => {
+      const y = e.touches[0].clientY;
+      if (y > lastTouchY) onUserScrollUp();
+      lastTouchY = y;
+    };
+    el.addEventListener('wheel', onWheel, { passive: true });
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+    };
   }, []);
 
-  // 自动滚动：仅在贴底时跟随；流式期间用瞬时滚动（smooth 高频触发会与重渲染叠加导致掉帧）
+  // 自动滚动：仅在贴底时跟随，直接设置容器 scrollTop——
+  // 不用 scrollIntoView（会连带滚动所有祖先容器）也不用 smooth（动画期间与用户滚动互相拉扯）
   useEffect(() => {
-    if (!stickToBottom.current) return;
-    bottomRef.current?.scrollIntoView({ behavior: status === 'streaming' ? 'auto' : 'smooth' });
+    const el = scrollRef.current;
+    if (!el || !stickToBottom.current) return;
+    el.scrollTop = el.scrollHeight;
   }, [messages, status]);
   // Agent 跑完后（streaming → ready/error）自动刷新一次项目文件面板，让新产出的资源及时出现
   const prevStatus = useRef(status);
