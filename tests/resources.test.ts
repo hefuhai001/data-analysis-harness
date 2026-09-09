@@ -1,36 +1,58 @@
-// 资源中心单元测试：safeResolve 目录穿越防护与 deleteUserFile 删除逻辑
+// 资源中心单元测试：safeRelPath 目录穿越防护与 deleteUserFile 删除逻辑（存储驱动：local）
 import { describe, it, expect, beforeAll } from 'vitest';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
-import { safeResolve, deleteUserFile } from '@/lib/resources';
+import { join } from 'node:path';
+import { safeRelPath, deleteUserFile, listUserFiles } from '@/lib/resources';
 
-describe('safeResolve', () => {
-  it('允许用户目录内的相对路径', () => {
-    const target = safeResolve(1, 'figures/a.png');
-    expect(target).toBeTruthy();
-    expect(target!.endsWith(sep + join('1', 'figures', 'a.png'))).toBe(true);
+describe('safeRelPath', () => {
+  it('允许项目内的相对路径', () => {
+    expect(safeRelPath('p1/figures/a.png')).toBe(true);
+    expect(safeRelPath('p1/data.csv')).toBe(true);
   });
 
-  it('拒绝 .. 逃逸用户目录', () => {
-    expect(safeResolve(1, '../2/secret.txt')).toBeNull();
-    expect(safeResolve(1, '..')).toBeNull();
+  it('拒绝 .. 逃逸与非法片段', () => {
+    expect(safeRelPath('../2/secret.txt')).toBe(false);
+    expect(safeRelPath('..')).toBe(false);
+    expect(safeRelPath('p1/../../outside.txt')).toBe(false);
+    expect(safeRelPath('p1/a\\b.png')).toBe(false);
+    expect(safeRelPath('')).toBe(false);
   });
 });
 
 describe('deleteUserFile', () => {
   beforeAll(() => {
-    process.env.DATA_DIR = '';
+    process.env.STORAGE_DRIVER = 'local';
   });
 
   it('删除存在的文件返回 true，不存在或路径非法返回 false', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'res-test-'));
     process.env.DATA_DIR = dir;
-    const { mkdir, writeFile } = await import('node:fs/promises');
-    await mkdir(join(dir, '1'), { recursive: true });
-    await writeFile(join(dir, '1', 'a.txt'), 'hello');
+    // local 驱动 key = u{userId}/... → 目录 DATA_DIR/u1/...
+    await mkdir(join(dir, 'u1'), { recursive: true });
+    await writeFile(join(dir, 'u1', 'a.txt'), 'hello');
     expect(await deleteUserFile(1, 'a.txt')).toBe(true);
     expect(await deleteUserFile(1, 'a.txt')).toBe(false);
     expect(await deleteUserFile(1, '../outside.txt')).toBe(false);
+  });
+});
+
+describe('listUserFiles', () => {
+  beforeAll(() => {
+    process.env.STORAGE_DRIVER = 'local';
+  });
+
+  it('路径相对项目目录（不含 p{id} 前缀），与 /api/files 链接约定对齐', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'list-test-'));
+    process.env.DATA_DIR = dir;
+    await mkdir(join(dir, 'u1', 'p1', 'figures'), { recursive: true });
+    await writeFile(join(dir, 'u1', 'p1', 'data.csv'), 'a,b');
+    await writeFile(join(dir, 'u1', 'p1', 'figures', 'a.png'), 'png');
+
+    const files = await listUserFiles(1, 'p1');
+    expect(files.map((f) => f.path).sort()).toEqual(['data.csv', 'figures/a.png']);
+    // 不带 subdir：路径相对用户目录，含 p{id} 前缀
+    const all = await listUserFiles(1);
+    expect(all.map((f) => f.path).sort()).toEqual(['p1/data.csv', 'p1/figures/a.png']);
   });
 });
