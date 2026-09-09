@@ -5,10 +5,9 @@
  * 输出：ProjectRow / ProjectRow[] / null；写操作返回新行或 boolean（false = 不存在或不属于该用户）。
  */
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { rm } from 'node:fs/promises';
 import { db } from '@/lib/db';
 import { conversations, messages, projects } from '@/lib/db/schema';
-import { userDir } from '@/lib/resources';
+import { deleteProjectFiles } from '@/lib/resources';
 import { removeSandbox } from '@/lib/sandbox';
 
 export type ProjectRow = typeof projects.$inferSelect;
@@ -72,6 +71,6 @@ export async function deleteProject(userId: number, projectId: number): Promise<
   await db.delete(conversations).where(and(eq(conversations.userId, userId), eq(conversations.projectId, projectId)));
   await db.delete(projects).where(eq(projects.id, projectId));
   await removeSandbox({ userId, projectId });
-  await rm(userDir(userId) + '/' + projectId, { recursive: true, force: true });
+  await deleteProjectFiles(userId, projectId);
   return true;
 }

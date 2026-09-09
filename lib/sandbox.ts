@@ -102,14 +102,45 @@ function sandboxWorkDir(ctx: SandboxCtx): string | null {
   return `/data/${ctx.userId}/${ctx.projectId}`;
 }
 
-async function execIn(container: Docker.Container, cmd: string): Promise<void> {
+async function execIn(container: Docker.Container, cmd: string, timeoutSeconds?: number): Promise<void> {
   const exec = await container.exec({ Cmd: ['sh', '-c', cmd], AttachStdout: false, AttachStderr: false });
   const stream = await exec.start({ hijack: true, stdin: false });
-  await new Promise<void>((resolve) => {
-    stream.on('end', resolve);
-    stream.on('close', resolve);
-    stream.on('error', resolve);
-  });
+  const timer = timeoutSeconds ? setTimeout(() => stream.destroy(), timeoutSeconds * 1000) : null;
+  try {
+    await new Promise<void>((resolve) => {
+      stream.on('end', resolve);
+      stream.on('close', resolve);
+      stream.on('error', resolve);
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * MinIO 同步配置（SANDBOX_MINIO_* 供多机部署时覆盖，默认与 app 同源）：
+ * 返回 null 表示未启用（STORAGE_DRIVER 非 minio 或配置缺失），跳过同步钩子
+ */
+function sandboxSyncConf(): { mcHost: string; bucket: string } | null {
+  if (process.env.STORAGE_DRIVER !== 'minio' || !process.env.MINIO_ENDPOINT) return null;
+  const ep = process.env.SANDBOX_MINIO_ENDPOINT
+    ?? `${process.env.MINIO_ENDPOINT}:${process.env.MINIO_PORT || 9000}`;
+  const user = encodeURIComponent(process.env.MINIO_ROOT_USER ?? '');
+  const pass = encodeURIComponent(process.env.MINIO_ROOT_PASSWORD ?? '');
+  if (!user || !pass) return null;
+  const scheme = process.env.MINIO_USE_SSL === '1' ? 'https' : 'http';
+  return { mcHost: `${scheme}://${user}:${pass}@${ep}`, bucket: process.env.MINIO_BUCKET || 'simple-agent' };
+}
+
+/** 沙箱容器内的 MinIO 访问 Env 与 host 映射（容器可能跑在与 MinIO 不同网络的宿主机上） */
+function sandboxMinioEnv(): { containerEnv: string[]; extraHosts: string[] } {
+  const conf = sandboxSyncConf();
+  if (!conf) return { containerEnv: [], extraHosts: [] };
+  return {
+    // mc 支持通过 MC_HOST_<别名> 环境变量免配置访问远端
+    containerEnv: [`MC_HOST_sa=${conf.mcHost}`],
+    extraHosts: ['host.docker.internal:host-gateway'],
+  };
 }
 
 async function ensureContainer(ctx: SandboxCtx) {
@@ -121,16 +152,19 @@ async function ensureContainer(ctx: SandboxCtx) {
     container = docker.getContainer(found.Id);
   } else {
     try {
+      const syncEnv = sandboxMinioEnv();
       container = await docker.createContainer({
         Image: IMAGE,
         name,
         // 镜像默认 CMD 是 ["sh"]，无 TTY 会立即退出；用 sleep 常驻以便 exec
         Cmd: ['sleep', 'infinity'],
         Labels: { 'simple-agent': 'sandbox' },
+        Env: syncEnv.containerEnv,
         HostConfig: {
           Memory: 2 * 1024 * 1024 * 1024,
           NanoCpus: 1e9,
           Binds: dataBinds(ctx),
+          ExtraHosts: syncEnv.extraHosts,
         },
         WorkingDir: '/data',
       });
@@ -169,6 +203,17 @@ export async function runCommand(ctx: SandboxCtx, command: string, timeoutSecond
     const timeout = (timeoutSeconds ?? Number(await getSetting('commandTimeoutSeconds'))) * 1000;
     const container = await ensureContainer(ctx);
     lastUsed.set(key, Date.now());
+    const workDir = sandboxWorkDir(ctx);
+    const sync = sandboxSyncConf();
+    const syncKey = `u${ctx.userId}/p${ctx.projectId}`;
+    // 前置同步：拉取 MinIO 上的项目文件到沙箱（多机部署时输入文件不在本机）
+    if (workDir && sync) {
+      try {
+        await execIn(container, `mc mirror --overwrite sa/${sync.bucket}/${syncKey} '${workDir}'`, 60);
+      } catch (e) {
+        console.error('[sandbox-sync-in]', e);
+      }
+    }
     const exec = await container.exec({
       Cmd: ['sh', '-c', command],
       AttachStdout: true, AttachStderr: true,
@@ -197,7 +242,16 @@ export async function runCommand(ctx: SandboxCtx, command: string, timeoutSecond
       clearTimeout(timer);
     }
     const inspect = await exec.inspect();
-    return { output: capture.text().trimEnd(), exitCode: inspect.ExitCode ?? 0, timedOut };
+    const result: CommandResult = { output: capture.text().trimEnd(), exitCode: inspect.ExitCode ?? 0, timedOut };
+    // 后置同步：命令成功完成后把产出（图表/CSV 等）回传 MinIO
+    if (workDir && sync && result.exitCode === 0 && !result.timedOut) {
+      try {
+        await execIn(container, `mc mirror --overwrite '${workDir}' sa/${sync.bucket}/${syncKey}`, 120);
+      } catch (e) {
+        console.error('[sandbox-sync-out]', e);
+      }
+    }
+    return result;
   });
 }
 

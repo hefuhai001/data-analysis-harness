@@ -7,7 +7,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["dockerode", "mysql2"],
+  serverExternalPackages: ["dockerode", "mysql2", "minio"],
 };
 
 export default nextConfig;

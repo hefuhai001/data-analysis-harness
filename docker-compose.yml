@@ -8,6 +8,9 @@
 #   必填：DB_HOST / DB_USER / DB_PASSWORD
 #   可选：DB_PORT（默认 3306）/ DB_NAME（默认 simple_agent）
 #         AUTH_SECRET / ADMIN_EMAIL / ADMIN_PASSWORD / APP_PORT
+#         STORAGE_DRIVER=minio 时启用对象存储，需配置：
+#           MINIO_ENDPOINT / MINIO_PORT / MINIO_ROOT_USER / MINIO_ROOT_PASSWORD / MINIO_BUCKET
+#           （多机部署可加 SANDBOX_MINIO_ENDPOINT 指定沙箱访问 MinIO 的地址）
 #
 # 说明：
 # - .env.local 中 DB_HOST 若填 127.0.0.1 或 localhost（数据库跑在宿主机），
