@@ -4,12 +4,12 @@
  * 输入：POST JSON { messages: UIMessage[], conversationId: number }。
  * 输出：UIMessage 流式响应；余额不足/参数错误/无可用模型时返回 402/400/503。
  */
-import { convertToModelMessages, streamText, stepCountIs, type UIMessage } from 'ai';
+import { convertToModelMessages, type UIMessage } from 'ai';
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { conversations, messages as messagesTable } from '@/lib/db/schema';
 import { getUser, unauthorized } from '@/lib/auth';
-import { buildModel, getEnabledModel, mainSystemWithSkills } from '@/lib/agent';
+import { getEnabledModel, mainSystemWithSkills, runLoop } from '@/lib/agent';
 import { mainTools, type ToolContext } from '@/lib/tools';
 import { InsufficientBalanceError, settleUsage } from '@/lib/billing';
 
@@ -54,12 +54,11 @@ export async function POST(req: Request) {
   req.signal.addEventListener('abort', () => controller.abort());
 
   try {
-    const result = streamText({
-      model: buildModel(model),
+    const result = runLoop({
+      model,
       system: await mainSystemWithSkills(conv.projectId ?? 0),
       messages: await convertToModelMessages(messages),
       tools: mainTools(ctx),
-      stopWhen: stepCountIs(50),
       abortSignal: controller.signal,
       onStepFinish: async (step) => {
         const { usage } = step;

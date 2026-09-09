@@ -35,7 +35,7 @@ interface TaskCardProps {
   state?: string;
 }
 
-interface PlanItem { title: string; status: string; }
+interface PlanItem { id?: string; title: string; status: string; note?: string; }
 
 // 计划步骤状态 → 图标与样式
 const PLAN_STATUS: Record<string, { icon: string; cls: string }> = {
@@ -45,7 +45,7 @@ const PLAN_STATUS: Record<string, { icon: string; cls: string }> = {
   pending: { icon: '○', cls: 'text-muted' },
 };
 
-// 计划卡片：标题行显示进度，展开可看全部步骤状态
+// 计划卡片：标题行显示进度，展开可看全部步骤状态与备注
 function PlanCard({ items }: { items: PlanItem[] }) {
   const completed = items.filter((i) => i.status === 'completed').length;
   const failed = items.filter((i) => i.status === 'failed').length;
@@ -57,10 +57,10 @@ function PlanCard({ items }: { items: PlanItem[] }) {
         <span className="font-medium text-foreground">📋 任务计划</span>
         <span className={`rounded-full border px-2 py-0.5 ${
           allDone
-            ? 'border-success/40 bg-success/10 text-success'
-            : failed > 0
+            ? failed > 0
               ? 'border-danger/40 bg-danger/10 text-danger'
-              : 'border-warning/40 bg-warning/10 text-warning'
+              : 'border-success/40 bg-success/10 text-success'
+            : 'border-warning/40 bg-warning/10 text-warning'
         }`}>
           {allDone && failed === 0 ? '✓ 全部完成' : `${completed}/${items.length}`}
         </span>
@@ -72,11 +72,14 @@ function PlanCard({ items }: { items: PlanItem[] }) {
         {items.map((item, idx) => {
           const s = PLAN_STATUS[item.status] ?? PLAN_STATUS.pending;
           return (
-            <li key={idx} className="flex items-start gap-2 text-xs">
+            <li key={item.id ?? idx} className="flex items-start gap-2 text-xs">
               <span className={`mt-0.5 shrink-0 font-mono ${s.cls}`}>{s.icon}</span>
-              <span className={item.status === 'completed' ? 'text-muted line-through' : item.status === 'in_progress' ? 'font-medium' : ''}>
-                {item.title}
-              </span>
+              <div className="min-w-0">
+                <span className={item.status === 'completed' ? 'text-muted line-through' : item.status === 'in_progress' ? 'font-medium' : ''}>
+                  {item.title}
+                </span>
+                {item.note && <p className="mt-0.5 text-[11px] leading-relaxed text-muted">{item.note}</p>}
+              </div>
             </li>
           );
         })}
@@ -118,9 +121,10 @@ function TaskCard({ description, output, state }: TaskCardProps) {
 }
 
 function MessageParts({ parts }: { parts: UIMessage['parts'] }) {
-  // 计划快照只渲染最新一份：定位最后一个 tool-plan part
+  // 计划只渲染最新状态：定位最后一个计划类工具 part（其 output 携带全量快照）
+  const isPlanPart = (t: string) => t === 'tool-create_plan' || t === 'tool-update_plan';
   let lastPlanIdx = -1;
-  parts.forEach((p, i) => { if (p.type === 'tool-plan') lastPlanIdx = i; });
+  parts.forEach((p, i) => { if (isPlanPart(p.type)) lastPlanIdx = i; });
   return (
     <div className="flex flex-col gap-2">
       {parts.map((part, i) => {
@@ -131,10 +135,10 @@ function MessageParts({ parts }: { parts: UIMessage['parts'] }) {
           const input = (part as { input?: unknown }).input as Record<string, unknown> | undefined;
           const output = (part as { output?: unknown }).output;
           const state = (part as { state?: string }).state;
-          if (name === 'plan') {
-            // 历史快照隐藏，仅展示最新计划
-            if (i !== lastPlanIdx) return null;
-            const raw = input?.items;
+          if (name === 'create_plan' || name === 'update_plan') {
+            // 历史快照隐藏，仅展示最新计划（来自最近一次工具输出的全量快照）
+            if (i !== lastPlanIdx || state !== 'output-available') return null;
+            const raw = (output as { plan?: unknown } | undefined)?.plan;
             const items = Array.isArray(raw)
               ? (raw as PlanItem[]).filter((it) => it && typeof it.title === 'string')
               : [];

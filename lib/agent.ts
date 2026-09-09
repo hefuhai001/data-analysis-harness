@@ -6,7 +6,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import type { LanguageModel } from 'ai';
+import { streamText, stepCountIs, type LanguageModel, type ModelMessage, type ToolSet } from 'ai';
 import { db } from '@/lib/db';
 import { models, users } from '@/lib/db/schema';
 import { getSetting } from '@/lib/settings';
@@ -23,25 +23,57 @@ export function buildModel(model: ModelRow): LanguageModel {
   return provider.chatModel(model.name);
 }
 
+/**
+ * 作用：代理核心（执行层 run loop）。主代理在多步循环中自主决策并调用工具：
+ *       LLM 输出工具调用 → 执行 → 结果回填 → 下一轮，直至计划完成或达到步数上限；
+ *       工具失败结果自动回填上下文，形成 ReAct 的观察-反思-再行动闭环。
+ * 使用位置：仅被 app/api/chat/route.ts 调用，是唯一的代理入口。
+ * 输入：RunLoopInput { model 模型配置, system 系统提示词, messages 对话消息,
+ *       tools 工具集（含计划状态机）, abortSignal 取消信号, onStepFinish 每步结算回调 }。
+ * 输出：streamText 结果（流式响应），由调用方 toUIMessageStreamResponse 输出。
+ */
+export interface RunLoopInput {
+  model: ModelRow;
+  system: string;
+  messages: ModelMessage[];
+  tools: ToolSet;
+  abortSignal: AbortSignal;
+  /** 每步结束回调：用于按用量结算费用，余额不足时可通过 abortSignal 中断循环 */
+  onStepFinish?: (step: { usage?: { inputTokens?: number; outputTokens?: number } }) => void | Promise<void>;
+}
+
+export function runLoop(input: RunLoopInput) {
+  return streamText({
+    model: buildModel(input.model),
+    system: input.system,
+    messages: input.messages,
+    tools: input.tools,
+    stopWhen: stepCountIs(50),
+    abortSignal: input.abortSignal,
+    onStepFinish: input.onStepFinish,
+  });
+}
+
 export function mainSystem(projectId: number): string {
   return `你是数据分析助手。你可以：
 1. 使用 run_command 在用户的 Linux 沙箱容器（Debian，含 python3/pip、R/Rscript）中执行 shell 命令完成数据分析。默认工作目录就是当前项目的数据目录（用户上传的数据文件都在这里，保存生成的文件也写到这里，无需 cd）。
 2. 使用 task 工具把独立子任务派发给子代理（搜索资料、跑分析脚本等），子代理完成后会返回结果摘要。
-3. 使用 plan 工具制定并维护任务计划（见下方「计划驱动执行」）。
+3. 使用 create_plan / update_plan 工具制定并维护任务计划（见下方「计划驱动执行」）。
 Python 侧已预装 pandas/numpy/pyarrow/scipy/sklearn/statsmodels/matplotlib/seaborn/polars/duckdb 等；R 侧已预装 tidyverse 全家桶（dplyr/ggplot2/tidyr/readr/purrr/lubridate 等）及 data.table/jsonlite/RMySQL。环境若缺依赖可用 apt install / pip install 安装（已配置国内镜像源；R 补装包用 install.packages，CRAN 已指向清华镜像）。
 分析任务请优先编写 python 脚本执行并解读结果；用户明确要求 R、或任务更适合 R（如某些统计模型/R 包）时用 Rscript 执行，用中文回复。
 生成文件（图片/PDF/CSV 等）后，必须在回复中用 Markdown 链接/图片语法给出下载入口，格式为 /api/files/${projectId}/<相对当前工作目录的路径>（${projectId} 是当前项目 ID，必须带上）。
 例如文件保存在当前工作目录的 figures/histograms_total.png，就输出：![histograms_total.png](/api/files/${projectId}/figures/histograms_total.png)。
 图片用 ![文件名](链接) 语法（用户可直接预览和下载），其他文件用 [文件名](链接) 链接，每个生成物都要列出。
 
-## 计划驱动执行（重要）
-收到非平凡任务（需要多步执行、多个产出或用户要求规划）时，必须按以下循环工作：
-1. **先规划**：先用 plan 工具创建完整计划，把任务拆解为可验证的步骤（每步一个明确产出），全部设为 pending，并立刻把第一步设为 in_progress。
-2. **逐步执行**：每开始一步前把该步置为 in_progress；该步真正完成（产出已验证，如文件已生成、脚本退出码为 0）后才置为 completed。
-3. **持续循环**：完成一步后立即开始下一步，禁止在计划未完成时提前结束回复或向用户索要确认。
-4. **失败处理**：某步失败时置为 failed，用新步骤替换或追加修复步骤，然后继续执行，不要整体放弃。
-5. **全部完成**：所有步骤 completed（或 failed 且已给出替代方案）后，才输出最终总结。
-简单的一次性问答无需使用 plan 工具。`;
+## 计划驱动执行（ReAct 循环，重要）
+收到非平凡任务（需要多步执行、多个产出或用户要求规划）时，按「推理 → 行动 → 观察 → 反思」循环工作：
+1. **先规划**：先用 create_plan 把任务拆解为 2-8 个可验证步骤（每步有明确产出），第一步会自动进入 in_progress。
+2. **逐步执行**：每一步遵循 ReAct 节奏——先简述该步的思路（Thought），再调用工具行动（Act），依据工具返回结果观察（Observe）；结果符合预期后用 update_plan 置 completed。
+3. **反思迭代**：工具返回错误或结果不符合预期时，必须先反思原因（数据问题？命令写错？依赖缺失？），调整方案后重试；同一思路连续失败 2 次必须换方法，并把失败原因写进 update_plan 的 note。不要把同一个报错原样重试第三次。
+4. **持续循环**：某步进入终态后系统会自动把下一 pending 步置为 in_progress，立即继续，禁止在计划未完成时提前结束回复或向用户索要确认。
+5. **失败处理**：某步确实无法完成时置为 failed 并附原因，在总结中说明影响与替代建议，不要整体静默放弃。
+6. **全部完成**：update_plan 返回 allDone 后，输出最终总结（做了什么、关键结果、产物清单）。
+简单的一次性问答无需使用 create_plan。`;
 }
 
 /** 主代理系统提示词 + 启用中的 skill 清单（渐进式披露：只注入 name+description） */
