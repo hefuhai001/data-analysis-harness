@@ -7,6 +7,7 @@
  */
 import Docker from 'dockerode';
 import path from 'node:path';
+import { mkdir } from 'node:fs/promises';
 import { Writable } from 'node:stream';
 import { getSetting } from '@/lib/settings';
 
@@ -102,49 +103,80 @@ function sandboxWorkDir(ctx: SandboxCtx): string | null {
   return `/data/${ctx.userId}/${ctx.projectId}`;
 }
 
+/** 沙箱内项目数据目录（runCommand 工作目录与同步钩子的目标），bind 模式即挂载点 /data */
+function projectMountDir(ctx: SandboxCtx): string {
+  return sandboxWorkDir(ctx) ?? '/data';
+}
+
 async function execIn(container: Docker.Container, cmd: string, timeoutSeconds?: number): Promise<void> {
-  const exec = await container.exec({ Cmd: ['sh', '-c', cmd], AttachStdout: false, AttachStderr: false });
+  await execInWithOutput(container, cmd, timeoutSeconds);
+}
+
+/** 执行命令并返回 exitCode 与输出（用于同步钩子的失败诊断） */
+async function execInWithOutput(container: Docker.Container, cmd: string, timeoutSeconds?: number): Promise<CommandResult> {
+  const exec = await container.exec({ Cmd: ['sh', '-c', cmd], AttachStdout: true, AttachStderr: true });
   const stream = await exec.start({ hijack: true, stdin: false });
+  const capture = createOutputCapture(2000);
   const timer = timeoutSeconds ? setTimeout(() => stream.destroy(), timeoutSeconds * 1000) : null;
   try {
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
+      const sink = () => new Writable({
+        write(chunk: Buffer, _encoding, callback) { capture.write(chunk); callback(); },
+      });
+      docker.modem.demuxStream(stream, sink(), sink());
       stream.on('end', resolve);
       stream.on('close', resolve);
-      stream.on('error', resolve);
+      stream.on('error', reject);
     });
   } finally {
     if (timer) clearTimeout(timer);
   }
+  const inspect = await exec.inspect();
+  return { output: capture.text().trimEnd(), exitCode: inspect.ExitCode ?? 0, timedOut: false };
 }
 
 /**
  * MinIO 同步配置（SANDBOX_MINIO_* 供多机部署时覆盖，默认与 app 同源）：
- * 返回 null 表示未启用（STORAGE_DRIVER 非 minio 或配置缺失），跳过同步钩子
+ * 返回 null 表示未启用（STORAGE_DRIVER 非 minio 或配置缺失），跳过同步钩子。
+ * 注意 endpoint 是给沙箱容器用的：localhost/127.0.0.1 在容器内指向容器自身，
+ * 统一改写为 host.docker.internal（配合 ExtraHosts host-gateway 指向宿主机）。
  */
 function sandboxSyncConf(): { mcHost: string; bucket: string } | null {
   if (process.env.STORAGE_DRIVER !== 'minio' || !process.env.MINIO_ENDPOINT) return null;
-  const ep = process.env.SANDBOX_MINIO_ENDPOINT
+  const rawEp = process.env.SANDBOX_MINIO_ENDPOINT
     ?? `${process.env.MINIO_ENDPOINT}:${process.env.MINIO_PORT || 9000}`;
-  const user = encodeURIComponent(process.env.MINIO_ROOT_USER ?? '');
-  const pass = encodeURIComponent(process.env.MINIO_ROOT_PASSWORD ?? '');
+  // 沙箱容器内 localhost 指向容器自身，统一改写为 host.docker.internal
+  const ep = rawEp.replace(/\b(localhost|127\.0\.0\.1)\b/g, 'host.docker.internal');
+  // mc 的 MC_HOST_* 不做百分号解码，密钥必须以原始字符写入（S3 密钥不含 '/'，Go 按最后一个 @ 分隔 userinfo）
+  const user = process.env.MINIO_ROOT_USER ?? '';
+  const pass = process.env.MINIO_ROOT_PASSWORD ?? '';
   if (!user || !pass) return null;
   const scheme = process.env.MINIO_USE_SSL === '1' ? 'https' : 'http';
   return { mcHost: `${scheme}://${user}:${pass}@${ep}`, bucket: process.env.MINIO_BUCKET || 'simple-agent' };
 }
 
-/** 沙箱容器内的 MinIO 访问 Env 与 host 映射（容器可能跑在与 MinIO 不同网络的宿主机上） */
-function sandboxMinioEnv(): { containerEnv: string[]; extraHosts: string[] } {
-  const conf = sandboxSyncConf();
-  if (!conf) return { containerEnv: [], extraHosts: [] };
-  return {
-    // mc 支持通过 MC_HOST_<别名> 环境变量免配置访问远端
-    containerEnv: [`MC_HOST_sa=${conf.mcHost}`],
-    extraHosts: ['host.docker.internal:host-gateway'],
-  };
+/**
+ * 沙箱容器创建时的 host 映射（容器可能跑在与 MinIO 不同网络的宿主机上）。
+ * 注意：MC_HOST_sa 不放在容器 Env 里（容器复用时 Env 不会更新），
+ * 而是由同步命令内联传入，配置改动即时生效。
+ */
+function sandboxMinioHosts(): string[] {
+  return sandboxSyncConf() ? ['host.docker.internal:host-gateway'] : [];
+}
+
+/** 内联环境变量前缀：mc 通过 MC_HOST_<别名> 免配置访问远端 */
+function mcEnvPrefix(conf: { mcHost: string }): string {
+  const v = conf.mcHost.replace(/'/g, `'\\''`);
+  return `MC_HOST_sa='${v}'`;
 }
 
 async function ensureContainer(ctx: SandboxCtx) {
   const name = containerName(ctx);
+  // bind 模式：预先创建宿主机侧目录。WSL dockerd 对 /mnt/c 上不存在的 bind 源
+  // 自动 mkdir 时会报 "file exists" 的假错误导致挂载损坏，必须提前建好
+  if (!process.env.SANDBOX_VOLUME) {
+    await mkdir(dataDir(ctx), { recursive: true });
+  }
   const containers = await docker.listContainers({ all: true });
   const found = containers.find((x) => x.Names.includes(`/${name}`));
   let container: Docker.Container;
@@ -152,19 +184,17 @@ async function ensureContainer(ctx: SandboxCtx) {
     container = docker.getContainer(found.Id);
   } else {
     try {
-      const syncEnv = sandboxMinioEnv();
       container = await docker.createContainer({
         Image: IMAGE,
         name,
         // 镜像默认 CMD 是 ["sh"]，无 TTY 会立即退出；用 sleep 常驻以便 exec
         Cmd: ['sleep', 'infinity'],
         Labels: { 'simple-agent': 'sandbox' },
-        Env: syncEnv.containerEnv,
         HostConfig: {
           Memory: 2 * 1024 * 1024 * 1024,
           NanoCpus: 1e9,
           Binds: dataBinds(ctx),
-          ExtraHosts: syncEnv.extraHosts,
+          ExtraHosts: sandboxMinioHosts(),
         },
         WorkingDir: '/data',
       });
@@ -203,22 +233,27 @@ export async function runCommand(ctx: SandboxCtx, command: string, timeoutSecond
     const timeout = (timeoutSeconds ?? Number(await getSetting('commandTimeoutSeconds'))) * 1000;
     const container = await ensureContainer(ctx);
     lastUsed.set(key, Date.now());
-    const workDir = sandboxWorkDir(ctx);
     const sync = sandboxSyncConf();
     const syncKey = `u${ctx.userId}/p${ctx.projectId}`;
-    // 前置同步：拉取 MinIO 上的项目文件到沙箱（多机部署时输入文件不在本机）
-    if (workDir && sync) {
+    // 前置同步：拉取 MinIO 上的项目文件到沙箱（多机部署时输入文件不在本机；
+    // bind 模式下 ./data 也可能为空，同样从 MinIO 拉取）
+    const mountDir = projectMountDir(ctx);
+    let syncWarn = '';
+    if (sync) {
+      const envPrefix = mcEnvPrefix(sync);
       try {
-        await execIn(container, `mc mirror --overwrite sa/${sync.bucket}/${syncKey} '${workDir}'`, 60);
+        const r = await execInWithOutput(container, `${envPrefix} mc mirror --overwrite sa/${sync.bucket}/${syncKey} '${mountDir}'`, 60);
+        if (r.exitCode !== 0) syncWarn = `[sync-in 失败 exit=${r.exitCode}] ${r.output}\n`;
       } catch (e) {
+        syncWarn = `[sync-in 异常] ${e instanceof Error ? e.message : e}\n`;
         console.error('[sandbox-sync-in]', e);
       }
     }
     const exec = await container.exec({
       Cmd: ['sh', '-c', command],
       AttachStdout: true, AttachStderr: true,
-      // 共享卷模式下工作目录为项目目录（与文件接口 /api/files/<projectId>/ 的目录约定对齐）
-      WorkingDir: sandboxWorkDir(ctx) ?? '/data',
+      // 工作目录为项目数据目录（与文件接口 /api/files/<projectId>/ 的目录约定对齐）
+      WorkingDir: mountDir,
     });
     const stream = await exec.start({ hijack: true, stdin: false });
     const capture = createOutputCapture();
@@ -242,11 +277,15 @@ export async function runCommand(ctx: SandboxCtx, command: string, timeoutSecond
       clearTimeout(timer);
     }
     const inspect = await exec.inspect();
-    const result: CommandResult = { output: capture.text().trimEnd(), exitCode: inspect.ExitCode ?? 0, timedOut };
+    const result: CommandResult = {
+      output: syncWarn + capture.text().trimEnd(),
+      exitCode: inspect.ExitCode ?? 0,
+      timedOut,
+    };
     // 后置同步：命令成功完成后把产出（图表/CSV 等）回传 MinIO
-    if (workDir && sync && result.exitCode === 0 && !result.timedOut) {
+    if (sync && result.exitCode === 0 && !result.timedOut) {
       try {
-        await execIn(container, `mc mirror --overwrite '${workDir}' sa/${sync.bucket}/${syncKey}`, 120);
+        await execIn(container, `${mcEnvPrefix(sync)} mc mirror --overwrite '${mountDir}' sa/${sync.bucket}/${syncKey}`, 120);
       } catch (e) {
         console.error('[sandbox-sync-out]', e);
       }

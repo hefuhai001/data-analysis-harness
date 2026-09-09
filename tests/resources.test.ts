@@ -28,12 +28,14 @@ describe('deleteUserFile', () => {
   it('删除存在的文件返回 true，不存在或路径非法返回 false', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'res-test-'));
     process.env.DATA_DIR = dir;
-    // local 驱动 key = u{userId}/... → 目录 DATA_DIR/u1/...
-    await mkdir(join(dir, 'u1'), { recursive: true });
-    await writeFile(join(dir, 'u1', 'a.txt'), 'hello');
-    expect(await deleteUserFile(1, 'a.txt')).toBe(true);
-    expect(await deleteUserFile(1, 'a.txt')).toBe(false);
-    expect(await deleteUserFile(1, '../outside.txt')).toBe(false);
+    // local 驱动 key = u{userId}/p{projectId}/... → 目录 DATA_DIR/u1/p4/...
+    await mkdir(join(dir, 'u1', 'p4'), { recursive: true });
+    await writeFile(join(dir, 'u1', 'p4', 'a.txt'), 'hello');
+    // 前端约定：<projectId>/<相对路径>
+    expect(await deleteUserFile(1, '4/a.txt')).toBe(true);
+    expect(await deleteUserFile(1, '4/a.txt')).toBe(false);
+    expect(await deleteUserFile(1, '4/../outside.txt')).toBe(false);
+    expect(await deleteUserFile(1, 'no-project-prefix.txt')).toBe(false);
   });
 });
 

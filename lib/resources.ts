@@ -30,10 +30,17 @@ export async function listUserFiles(userId: number | string, projectId?: number 
   return all.map((f) => ({ ...f, path: f.path.slice(prefix.length) }));
 }
 
-/** 删除用户数据下的单个文件；成功返回 true，文件不存在或非法路径返回 false */
+/**
+ * 删除用户数据下的单个文件；成功返回 true，文件不存在或非法路径返回 false。
+ * relPath 格式为 "<projectId>/<文件相对路径>"（与前端 /api/files 链接约定一致），
+ * 内部换算为存储 key u{uid}/p{pid}/<文件相对路径>。
+ */
 export async function deleteUserFile(userId: number | string, relPath: string): Promise<boolean> {
-  if (!safeRelPath(relPath)) return false;
-  return getStorage().deleteObject(`u${userId}/${relPath}`);
+  const m = relPath.match(/^(\d+)\/(.+)$/);
+  if (!m) return false;
+  const [, projectId, rest] = m;
+  if (!safeRelPath(rest)) return false;
+  return getStorage().deleteObject(`u${userId}/p${projectId}/${rest}`);
 }
 
 /** 删除用户整个项目目录（删除项目时调用） */
