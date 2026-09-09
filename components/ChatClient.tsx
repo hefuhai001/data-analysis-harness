@@ -103,6 +103,9 @@ export default function ChatClient(props: {
   const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  // 消息滚动容器与「贴底跟随」标记：用户向上滚动时暂停自动跟随，滚回底部附近恢复
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
 
   function selectConv(id: number | null) {
     convIdRef.current = id;
@@ -116,8 +119,20 @@ export default function ChatClient(props: {
     transport: new DefaultChatTransport({ api: '/api/chat' }),
   });
 
-  // 流式期间用瞬时滚动（smooth 高频触发会与重渲染叠加导致掉帧），结束后才平滑滚动
+  // 监听滚动：距底部 <80px 视为贴底（自动跟随），向上翻阅则暂停，避免流式输出把视口拽回去
   useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // 自动滚动：仅在贴底时跟随；流式期间用瞬时滚动（smooth 高频触发会与重渲染叠加导致掉帧）
+  useEffect(() => {
+    if (!stickToBottom.current) return;
     bottomRef.current?.scrollIntoView({ behavior: status === 'streaming' ? 'auto' : 'smooth' });
   }, [messages, status]);
   // Agent 跑完后（streaming → ready/error）自动刷新一次项目文件面板，让新产出的资源及时出现
@@ -293,7 +308,7 @@ export default function ChatClient(props: {
             <FolderOpen size={16} strokeWidth={1.8} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl px-3 py-4 md:px-6 md:py-8">
             {messages.length === 0 && (
               <p className="mt-24 text-center text-sm text-muted">上传数据文件或直接输入分析需求</p>
