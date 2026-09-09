@@ -32,8 +32,9 @@ export interface SandboxCtx {
 const ctxKey = (ctx: SandboxCtx) => `u${ctx.userId}-p${ctx.projectId}`;
 const containerName = (ctx: SandboxCtx) => `agent-sandbox-${ctxKey(ctx)}`;
 
+/** 本地驱动下项目的 bind 源目录（key 布局与存储驱动一致：DATA_DIR/u{uid}/p{pid}） */
 function dataDir(ctx: SandboxCtx): string {
-  const p = path.resolve(process.env.DATA_DIR ?? './data', String(ctx.userId), String(ctx.projectId));
+  const p = path.resolve(process.env.DATA_DIR ?? './data', `u${ctx.userId}`, `p${ctx.projectId}`);
   // dockerd 运行在 WSL 内：Windows 侧路径需转换为 /mnt/<drive> 形式才能 bind
   if (process.platform === 'win32') {
     const m = p.match(/^([A-Za-z]):[\\/](.*)$/);
@@ -86,26 +87,24 @@ function enqueue<T>(key: string, fn: () => Promise<T>): Promise<T> {
 
 /**
  * 沙箱 /data 挂载配置：
- * - 设置了 SANDBOX_VOLUME（compose 部署场景）：与 app 容器共享同名 named volume，
- *   挂载在 /data（卷根），沙箱工作目录为 /data/<userId>/<projectId>（与文件接口目录约定对齐）
- * - 未设置（本地 pnpm dev 直连宿主机 Docker）：按 DATA_DIR 换算 bind 路径
- *   （Windows/WSL 场景自动转换为 /mnt/<drive> 形式），整个目录即项目目录，工作目录 /data
+ * - MinIO 驱动：无挂载。MinIO 是唯一数据源，/data 为沙箱内临时工作区，
+ *   runCommand 前后经 mc 与 MinIO 同步（输入拉取 / 产出回传）
+ * - 本地驱动 + SANDBOX_VOLUME（compose 部署场景）：与 app 容器共享 named volume，
+ *   工作目录 /data/<userId>/<projectId>（与文件接口目录约定对齐）
+ * - 本地驱动（本地 pnpm dev）：bind DATA_DIR/u{uid}/p{pid}
+ *   （Windows/WSL 场景自动转换为 /mnt/<drive> 形式），工作目录 /data
  */
 function dataBinds(ctx: SandboxCtx): string[] {
+  if (process.env.STORAGE_DRIVER === 'minio') return [];
   const vol = process.env.SANDBOX_VOLUME;
   if (vol) return [`${vol}:/data:rw`];
   return [`${dataDir(ctx)}:/data:rw`];
 }
 
-/** 共享卷模式下沙箱的项目工作目录；bind 模式返回 null（工作目录即挂载点 /data） */
-function sandboxWorkDir(ctx: SandboxCtx): string | null {
-  if (!process.env.SANDBOX_VOLUME) return null;
-  return `/data/${ctx.userId}/${ctx.projectId}`;
-}
-
-/** 沙箱内项目数据目录（runCommand 工作目录与同步钩子的目标），bind 模式即挂载点 /data */
+/** 沙箱内项目数据目录（runCommand 工作目录与同步钩子的目标） */
 function projectMountDir(ctx: SandboxCtx): string {
-  return sandboxWorkDir(ctx) ?? '/data';
+  if (process.env.STORAGE_DRIVER === 'minio') return '/data';
+  return process.env.SANDBOX_VOLUME ? `/data/${ctx.userId}/${ctx.projectId}` : '/data';
 }
 
 async function execIn(container: Docker.Container, cmd: string, timeoutSeconds?: number): Promise<void> {
@@ -172,9 +171,9 @@ function mcEnvPrefix(conf: { mcHost: string }): string {
 
 async function ensureContainer(ctx: SandboxCtx) {
   const name = containerName(ctx);
-  // bind 模式：预先创建宿主机侧目录。WSL dockerd 对 /mnt/c 上不存在的 bind 源
+  // 本地 bind 模式：预先创建宿主机侧目录。WSL dockerd 对 /mnt/c 上不存在的 bind 源
   // 自动 mkdir 时会报 "file exists" 的假错误导致挂载损坏，必须提前建好
-  if (!process.env.SANDBOX_VOLUME) {
+  if (process.env.STORAGE_DRIVER !== 'minio' && !process.env.SANDBOX_VOLUME) {
     await mkdir(dataDir(ctx), { recursive: true });
   }
   const containers = await docker.listContainers({ all: true });
@@ -208,8 +207,9 @@ async function ensureContainer(ctx: SandboxCtx) {
   const info = await container.inspect();
   if (!info.State.Running) await container.start();
   // 共享卷模式：确保项目目录存在（工作目录与文件接口对齐）
-  const workDir = sandboxWorkDir(ctx);
-  if (workDir) await execIn(container, `mkdir -p '${workDir}'`);
+  if (process.env.STORAGE_DRIVER !== 'minio' && process.env.SANDBOX_VOLUME) {
+    await execIn(container, `mkdir -p '${projectMountDir(ctx)}'`);
+  }
   return container;
 }
 
@@ -242,7 +242,7 @@ export async function runCommand(ctx: SandboxCtx, command: string, timeoutSecond
     if (sync) {
       const envPrefix = mcEnvPrefix(sync);
       try {
-        const r = await execInWithOutput(container, `${envPrefix} mc mirror --overwrite sa/${sync.bucket}/${syncKey} '${mountDir}'`, 60);
+        const r = await execInWithOutput(container, `${envPrefix} mc mirror --overwrite --exclude '.skills/**' sa/${sync.bucket}/${syncKey} '${mountDir}'`, 60);
         if (r.exitCode !== 0) syncWarn = `[sync-in 失败 exit=${r.exitCode}] ${r.output}\n`;
       } catch (e) {
         syncWarn = `[sync-in 异常] ${e instanceof Error ? e.message : e}\n`;
@@ -285,7 +285,7 @@ export async function runCommand(ctx: SandboxCtx, command: string, timeoutSecond
     // 后置同步：命令成功完成后把产出（图表/CSV 等）回传 MinIO
     if (sync && result.exitCode === 0 && !result.timedOut) {
       try {
-        await execIn(container, `${mcEnvPrefix(sync)} mc mirror --overwrite '${mountDir}' sa/${sync.bucket}/${syncKey}`, 120);
+        await execIn(container, `${mcEnvPrefix(sync)} mc mirror --overwrite --exclude '.skills/**' '${mountDir}' sa/${sync.bucket}/${syncKey}`, 120);
       } catch (e) {
         console.error('[sandbox-sync-out]', e);
       }
