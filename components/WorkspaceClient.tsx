@@ -150,8 +150,10 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
 
-  const [convs, setConvs] = useState<Conv[]>([]);
+  const [convsByProject, setConvsByProject] = useState<Record<number, Conv[]>>({});
   const [convId, setConvId] = useState<number | null>(null);
+  /** 同时展开会话列表的项目集合（点击项目 = 选中并切换展开状态） */
+  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
 
   // 侧边栏折叠（桌面）与移动端抽屉
   const [collapsed, setCollapsed] = useState(false);
@@ -254,17 +256,26 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
     }
   }
 
-  /** 选中项目：加载其会话并自动打开最近一次 */
+  /** 选中项目：切换其展开状态；选中并加载会话（已选中的项目仅切换展开） */
   async function selectProject(id: number) {
-    setSelectedProjectId(id);
     setMobileOpen(false);
+    // 已展开过则仅切换折叠，不影响当前选中项
+    if (expandedIds.has(id) && selectedProjectId === id) {
+      setExpandedIds((s) => { const n = new Set(s); n.delete(id); return n; });
+      return;
+    }
+    setExpandedIds((s) => new Set(s).add(id));
+    const isSwitch = selectedProjectId !== id;
+    setSelectedProjectId(id);
+    if (!isSwitch) return;
     autoSelected.current = false;
     selectConv(null);
     setMessages([]);
+    if (convsByProject[id]) return; // 已有缓存
     const res = await fetch(`/api/conversations?projectId=${id}`);
     if (!res.ok) return;
     const list: Conv[] = await res.json();
-    setConvs(list);
+    setConvsByProject((c) => ({ ...c, [id]: list }));
     if (!autoSelected.current && convIdRef.current === null && list.length > 0) {
       autoSelected.current = true;
       await openConv(list[0].id);
@@ -281,16 +292,19 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
-  async function newConversation() {
-    if (!selectedProjectId) return;
+  async function newConversation(projectId?: number) {
+    const pid = projectId ?? selectedProjectId;
+    if (!pid) return;
     const res = await fetch('/api/conversations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ projectId: selectedProjectId }),
+      body: JSON.stringify({ projectId: pid }),
     });
     if (!res.ok) return null;
     const conv = await res.json();
-    setConvs((c) => [conv, ...c]);
+    setConvsByProject((c) => ({ ...c, [pid]: [conv, ...(c[pid] ?? [])] }));
+    setExpandedIds((s) => new Set(s).add(pid));
+    setSelectedProjectId(pid);
     selectConv(conv.id);
     setMessages([]);
     setMobileOpen(false);
@@ -304,7 +318,11 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
       confirmText: '删除',
     }))) return;
     await fetch(`/api/conversations/${id}`, { method: 'DELETE' });
-    setConvs((c) => c.filter((x) => x.id !== id));
+    if (selectedProjectId == null) return;
+    setConvsByProject((c) => ({
+      ...c,
+      [selectedProjectId]: (c[selectedProjectId] ?? []).filter((x: Conv) => x.id !== id),
+    }));
     if (convId === id) { selectConv(null); setMessages([]); }
   }
 
@@ -317,9 +335,10 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
     const res = await fetch(`/api/projects?id=${p.id}`, { method: 'DELETE' });
     if (res.ok) {
       setProjects((ps) => ps.filter((x) => x.id !== p.id));
+      setExpandedIds((s) => { const n = new Set(s); n.delete(p.id); return n; });
       if (selectedProjectId === p.id) {
         setSelectedProjectId(null);
-        setConvs([]); selectConv(null); setMessages([]);
+        selectConv(null); setMessages([]);
       }
     }
   }
@@ -443,14 +462,14 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
                         </>
                       )}
                     </div>
-                    {/* 两级展开：选中项目下显示会话列表 */}
-                    {active && !collapsed && (
+                    {/* 两级展开：展开的项目下显示会话列表（可多个项目同时展开） */}
+                    {expandedIds.has(p.id) && !collapsed && (
                       <div className="ml-4 flex flex-col gap-0.5 border-l border-border pl-2">
-                        <button onClick={newConversation}
+                        <button onClick={() => { setSelectedProjectId(p.id); newConversation(); }}
                           className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-xs text-muted transition-colors duration-150 hover:bg-card-hover hover:text-foreground">
                           <Plus size={13} strokeWidth={1.8} aria-hidden />新对话
                         </button>
-                        {convs.map((c) => (
+                        {(convsByProject[p.id] ?? []).map((c) => (
                           <div key={c.id}
                             onClick={() => openConv(c.id)}
                             className={`group flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors duration-150 ${
