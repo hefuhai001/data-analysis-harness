@@ -177,6 +177,8 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
+  // 切换/恢复会话时的整批消息载入：直接定位到底部，不做平滑滚动动画
+  const instantScroll = useRef(false);
 
   function selectConv(id: number | null) {
     convIdRef.current = id;
@@ -201,7 +203,9 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
   }, []);
   useEffect(() => {
     if (!stickToBottom.current) return;
-    bottomRef.current?.scrollIntoView({ behavior: status === 'streaming' ? 'auto' : 'smooth' });
+    const behavior = instantScroll.current || status === 'streaming' ? 'auto' : 'smooth';
+    instantScroll.current = false;
+    bottomRef.current?.scrollIntoView({ behavior });
   }, [messages, status]);
 
   // 模型偏好
@@ -258,6 +262,7 @@ export default function WorkspaceClient({ email, role }: { email: string; role: 
         role: m.role as UIMessage['role'],
         parts: m.parts as UIMessage['parts'],
       }));
+      instantScroll.current = true; // 整批载入：直接定位底部
       setMessages(history);
       setMobileOpen(false);
     }
