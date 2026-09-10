@@ -26,8 +26,8 @@ RUN curl -fsSL --retry 3 -o /usr/local/bin/mc \
   && chmod +x /usr/local/bin/mc
 
 # L3：R 镜像源 + Python 数据分析栈
-RUN echo 'options(repos = c(CRAN = "https://mirrors.tuna.tsinghua.edu.cn/CRAN/"))' >> /etc/R/Rprofile.site \
-  && pip3 install --break-system-packages -i https://pypi.tuna.tsinghua.edu.cn/simple \
+RUN echo 'options(repos = c(CRAN = "https://mirrors.aliyun.com/CRAN/"))' >> /etc/R/Rprofile.site \
+  && pip3 install --break-system-packages -i https://mirrors.aliyun.com/pypi/simple/ \
      pandas~=2.3 numpy~=2.3 pyarrow~=21.0 openpyxl~=3.1 xlsxwriter~=3.2 \
      scipy~=1.16 scikit-learn~=1.7 statsmodels~=0.14 sympy~=1.14 \
      matplotlib~=3.10 seaborn~=0.13 \
