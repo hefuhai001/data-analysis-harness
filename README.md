@@ -119,9 +119,10 @@ docker-compose.yml   # 应用一键编排（沙箱直连宿主机 Docker，配�
 其他常用命令：
 
 ```bash
-pnpm test    # 运行单元测试
-pnpm lint    # ESLint 检查
-pnpm build   # 生产构建
+pnpm test           # 运行单元测试
+pnpm test:coverage  # 运行单元测试并生成覆盖率报告（coverage/）
+pnpm lint           # ESLint 检查
+pnpm build          # 生产构建
 ```
 
 ## Docker Compose 一键运行
