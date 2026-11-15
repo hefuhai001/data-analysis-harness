@@ -360,12 +360,23 @@ export function startIdleReaper() {
     try {
       const minutes = Number(await getSetting('containerIdleStopMinutes'));
       const cutoff = Date.now() - minutes * 60_000;
-      for (const [key, ts] of lastUsed) {
-        if (ts < cutoff) {
-          const m = key.match(/^u(\d+)-p(\d+)$/);
-          if (!m) continue;
-          const ctx = { userId: Number(m[1]), projectId: Number(m[2]) };
-          try { await docker.getContainer(containerName(ctx)).stop(); lastUsed.delete(key); } catch { /* 已停止或消失 */ }
+      // 遍历所有带 simple-agent 标签的沙箱容器（而非仅内存中记录的），
+      // 内存 lastUsed 在应用重启后会丢失，未被记录的容器以容器创建时间兜底判断空闲
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { label: ['simple-agent=sandbox'] },
+      });
+      for (const c of containers) {
+        const name = c.Names[0]?.slice(1) ?? '';
+        const m = name.match(/^agent-sandbox-u(\d+)-p(\d+)$/);
+        if (!m) continue;
+        const key = `u${m[1]}-p${m[2]}`;
+        const ts = lastUsed.get(key);
+        // 有使用记录按最后使用时间判断；无记录（应用重启后）按容器创建时间兜底
+        const idleSince = ts ?? new Date(c.Created * 1000).getTime();
+        if (idleSince < cutoff) {
+          lastUsed.delete(key);
+          try { await docker.getContainer(c.Id).stop(); } catch { /* 已停止或消失 */ }
         }
       }
     } catch (e) {
