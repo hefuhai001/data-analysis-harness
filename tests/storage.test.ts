@@ -1,7 +1,7 @@
 // 存储抽象层单测：local 驱动行为 + key 约定 + minio 配置校验
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import path from 'node:path';
-import { mkdtemp, writeFile, mkdir, rm, readFile } from 'node:fs/promises';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { getStorage, objectKey, storageKind } from '@/lib/storage';
 
@@ -59,5 +59,44 @@ describe('storage: local driver', () => {
     const s = getStorage();
     await s.deletePrefix('u1/p1/');
     expect(await s.listPrefix('u1/')).toEqual([]);
+  });
+
+  it('listPrefix 对不存在的目录返回空数组', async () => {
+    expect(await getStorage().listPrefix('u404/')).toEqual([]);
+  });
+
+  it('listPrefix 按 mtime 倒序排列', async () => {
+    const s = getStorage();
+    await s.putObject('u9/p1/old.txt', Buffer.from('1'));
+    await new Promise((r) => setTimeout(r, 20));
+    await s.putObject('u9/p1/new.txt', Buffer.from('2'));
+    const list = await s.listPrefix('u9/');
+    expect(list.map((f) => f.path)).toEqual(['u9/p1/new.txt', 'u9/p1/old.txt']);
+  });
+});
+
+describe('storage: minio 配置校验', () => {
+  it('缺少 MINIO_* 配置时 getStorage 首次写入抛错', async () => {
+    process.env.STORAGE_DRIVER = 'minio';
+    const saved = {
+      endpoint: process.env.MINIO_ENDPOINT,
+      user: process.env.MINIO_ROOT_USER,
+      pass: process.env.MINIO_ROOT_PASSWORD,
+    };
+    delete process.env.MINIO_ENDPOINT;
+    delete process.env.MINIO_ROOT_USER;
+    delete process.env.MINIO_ROOT_PASSWORD;
+    (globalThis as { __storageDriver?: unknown }).__storageDriver = undefined;
+
+    try {
+      await expect(getStorage().putObject('a/b.txt', Buffer.from('x')))
+        .rejects.toThrow('MINIO_ENDPOINT');
+    } finally {
+      process.env.STORAGE_DRIVER = 'local';
+      if (saved.endpoint !== undefined) process.env.MINIO_ENDPOINT = saved.endpoint;
+      if (saved.user !== undefined) process.env.MINIO_ROOT_USER = saved.user;
+      if (saved.pass !== undefined) process.env.MINIO_ROOT_PASSWORD = saved.pass;
+      (globalThis as { __storageDriver?: unknown }).__storageDriver = undefined;
+    }
   });
 });

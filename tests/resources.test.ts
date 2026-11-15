@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { safeRelPath, deleteUserFile, listUserFiles } from '@/lib/resources';
+import { safeRelPath, deleteUserFile, deleteProjectFiles, listUserFiles } from '@/lib/resources';
 
 describe('safeRelPath', () => {
   it('允许项目内的相对路径', () => {
@@ -56,5 +56,41 @@ describe('listUserFiles', () => {
     // 不带 subdir：路径相对用户目录，含 p{id} 前缀
     const all = await listUserFiles(1);
     expect(all.map((f) => f.path).sort()).toEqual(['p1/data.csv', 'p1/figures/a.png']);
+  });
+
+  it('目录不存在时返回空数组', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'list-empty-'));
+    process.env.DATA_DIR = dir;
+    expect(await listUserFiles(99, '99')).toEqual([]);
+  });
+
+  it('返回文件大小与 ISO 时间', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'list-meta-'));
+    process.env.DATA_DIR = dir;
+    await mkdir(join(dir, 'u2', 'p5'), { recursive: true });
+    await writeFile(join(dir, 'u2', 'p5', 'x.bin'), 'hello');
+    const [f] = await listUserFiles(2, 5);
+    expect(f.size).toBe(5);
+    expect(new Date(f.mtime).toISOString()).toBe(f.mtime);
+  });
+});
+
+describe('deleteProjectFiles', () => {
+  beforeAll(() => {
+    process.env.STORAGE_DRIVER = 'local';
+  });
+
+  it('递归删除项目下全部文件但保留其他项目', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'delproj-'));
+    process.env.DATA_DIR = dir;
+    await mkdir(join(dir, 'u1', 'p7', 'sub'), { recursive: true });
+    await writeFile(join(dir, 'u1', 'p7', 'a.txt'), 'a');
+    await writeFile(join(dir, 'u1', 'p7', 'sub', 'b.txt'), 'b');
+    await mkdir(join(dir, 'u1', 'p8'), { recursive: true });
+    await writeFile(join(dir, 'u1', 'p8', 'keep.txt'), 'k');
+
+    await deleteProjectFiles(1, 7);
+    expect(await listUserFiles(1, 7)).toEqual([]);
+    expect((await listUserFiles(1, 8)).map((f) => f.path)).toEqual(['keep.txt']);
   });
 });
