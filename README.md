@@ -14,6 +14,16 @@
 - **在线充值**：易支付（彩虹易支付）MD5 签名对接，账单页选档位下单，回调自动到账
 - **用户体系**：注册 / 登录（bcrypt + JWT httpOnly cookie）、管理员可禁用用户、查看订单与用量
 
+## 界面预览
+
+**登录页**
+
+![登录页](screenshots/Snipaste_2026-12-11_14-10-04.png)
+
+**数据分析工作台：对话与项目资源**
+
+![数据分析工作台](screenshots/Snipaste_2026-12-11_14-12-08.png)
+
 ## 技术栈
 
 - Next.js 16（App Router，全 Node runtime）+ React 19 + Tailwind CSS 4
@@ -100,6 +110,7 @@ docker/              # 沙箱镜像 Dockerfile（Debian + python/R 栈 + mc）�
 scripts/             # 存量数据迁移（migrate-to-minio.mts）
 tests/               # Vitest 单元测试
 docs/                # 设计文档与实现计划
+screenshots/         # README 界面预览截图
 docker-compose.yml   # 应用一键编排（沙箱直连宿主机 Docker，配置读 .env.local）
 ```
 
